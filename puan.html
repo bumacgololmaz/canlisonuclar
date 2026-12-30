@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>puan durumu - bu maç gol olmaz</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef3ef;--card:#fff;--ink:#10271c;--line:#c9d6cd}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1b14;--card:#142a1f;--ink:#e8f2ec;--line:#2b4a3a}}
+*,*::before,*::after{box-sizing:border-box;text-transform:lowercase!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:52rem;margin:auto;padding:1rem}a{color:inherit}
+.kutu{overflow-x:auto;background:var(--card);border-radius:.5rem}
+table{width:100%;border-collapse:collapse}
+th,td{padding:.45rem .5rem;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th:nth-child(2),td:nth-child(2){text-align:left}
+.puannav{display:flex;flex-wrap:wrap;justify-content:center;gap:.35rem;margin-bottom:.5rem}.puannav a{background:#0f3d2a;color:#ffcf33;text-decoration:none;font-weight:700;font-size:.85rem;padding:.3rem .7rem;border-radius:.35rem}.puannav a[aria-current]{background:#ffcf33;color:#000}
+</style>
+</head>
+<body>
+<main>
+<p><a href="/">← tahmin sayfasına dön</a></p>
+<nav class="puannav" aria-label="Puan durumu"><a href="puan.html#super-lig">Süper Lig</a><a href="puan.html#tff-1-lig">1. Lig</a><a href="puan.html#ingiltere-premier-ligi">Premier Lig</a><a href="puan.html#ispanya-la-liga">La Liga</a><a href="puan.html#italya-serie-a-ligi">Serie A</a><a href="puan.html#almanya-bundesliga">Bundesliga</a><a href="puan.html#fransa-ligue-1">Ligue 1</a><a href="puan.html#portekiz-super-ligi">Portekiz</a><a href="puan.html#ingiltere-sampiyonluk-ligi">Championship</a><a href="puan.html#almanya-bundesliga-2-ligi">2. Bundesliga</a><a href="puan.html#fransa-ligue-2">Ligue 2</a></nav>
+<h1 id="baslik">puan durumu</h1>
+<p id="bilgi" role="status"></p>
+<div class="kutu"><table><thead><tr><th>#</th><th>takım</th><th>o</th><th>g</th><th>b</th><th>m</th><th>a</th><th>y</th><th>av</th><th>p</th></tr></thead><tbody id="govde"></tbody></table></div>
+</main>
+<script>
+const ADRES='https://oevntoxvrvnzhpmxcxwi.supabase.co',ANAHTAR='sb_publishable_lt_LJb7eJJ7sbq0cZtYjMA_J_q-8BIy';
+const $=id=>document.getElementById(id),linkler=[...document.querySelectorAll('.puannav a')];
+async function yukle(){
+ const lig=location.hash.slice(1)||'super-lig';
+ const link=linkler.find(a=>a.hash==='#'+lig)||linkler[0];
+ linkler.forEach(a=>a.toggleAttribute('aria-current',a===link));
+ $('baslik').textContent=link.textContent+' puan durumu';
+ $('govde').lang=/^(super|tff)/.test(lig)?'tr':'en';
+ $('govde').replaceChildren();$('bilgi').textContent='yükleniyor...';
+ try{
+  const r=await fetch(ADRES+'/rest/v1/puan_durumu?select=veri,guncel&lig=eq.'+encodeURIComponent(lig),{headers:{apikey:ANAHTAR}});
+  if(!r.ok)throw 0;
+  const [satir]=await r.json();
+  if(lig!==(location.hash.slice(1)||'super-lig'))return;
+  if(!satir)return $('bilgi').textContent='bu lig için henüz veri yok.';
+  $('bilgi').textContent='son güncelleme: '+new Date(satir.guncel).toLocaleDateString('tr-TR');
+  $('govde').replaceChildren(...satir.veri.map(t=>{
+   const tr=document.createElement('tr');
+   ['rank','team','play','win','draw','lose','goalfor','goalagainst','goaldistance','point'].forEach(k=>{const td=document.createElement('td');td.textContent=t[k]??'';tr.append(td)});
+   return tr}));
+ }catch(e){$('bilgi').textContent='puan durumu yüklenemedi.'}
+}
+addEventListener('hashchange',yukle);yukle();
+</script>
+</body>
+</html>
