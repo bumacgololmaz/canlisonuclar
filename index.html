@@ -93,8 +93,13 @@ header{padding:.6rem 1rem}h1{font-size:1.6rem;margin:0}main h2{margin:.6rem 0 .4
 </head>
 <body>
 <main>
-<nav id="ustbar" aria-label="Üst menü"><button id="kayitBtn" hidden>Kayıt Ol</button><button id="ustGiris" hidden>Giriş Yap</button><button id="kuponBtn">Kuponlarım</button><button id="cikis" hidden>Çıkış Yap</button><span id="kim"></span></nav>
+<nav id="ustbar" aria-label="Üst menü"><button id="kayitBtn" hidden>Hızlı Kayıt</button><button id="ustGiris" hidden>Giriş Yap</button><button id="kuponBtn">Kuponlarım</button><button id="cikis" hidden>Çıkış Yap</button><span id="kim"></span></nav>
 <dialog id="kuponPencere"><h2>Kuponlarım</h2><p id="kuponOzet"></p><div id="kuponListe"></div><button id="kuponKapat">Kapat</button></dialog>
+<dialog id="kayitPencere"><h2>Hızlı Kayıt</h2>
+<input id="yeniAd" maxlength="20" autocomplete="username" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı">
+<input id="yeniSifre" type="password" maxlength="50" autocomplete="new-password" placeholder="Şifre" aria-label="Şifre">
+<small>Şifreni unutma, sıfırlama henüz yok. Kullanıcı adın ve puanın sıralamada görünür.</small>
+<p id="kayitHata" role="alert"></p><button id="uye">Kaydı tamamla</button><button id="kayitKapat">Vazgeç</button></dialog>
 <dialog id="girisPencere"><h2>Giriş yap</h2>
 <input id="eposta" autocomplete="username" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı">
 <input id="sifre" type="password" autocomplete="current-password" placeholder="Şifre" aria-label="Şifre">
@@ -105,12 +110,6 @@ header{padding:.6rem 1rem}h1{font-size:1.6rem;margin:0}main h2{margin:.6rem 0 .4
 <aside id="puanlar" class="kart"><h2>Sıralama</h2><ol id="tablo"></ol></aside>
 </div>
 <p id="mesaj" role="status"></p>
-<section id="giris" class="kart" hidden>
-<input id="yeniAd" maxlength="20" autocomplete="username" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı">
-<input id="yeniSifre" type="password" maxlength="50" autocomplete="new-password" placeholder="Şifre" aria-label="Şifre">
-<button id="uye">Hızlı kayıt</button>
-<small>Şifreni unutma, sıfırlama henüz yok. Kullanıcı adın ve puanın sıralamada görünür.</small>
-</section>
 <section id="adbol" class="kart" hidden>
 <input id="ad" maxlength="20" placeholder="Takma adın" aria-label="Takma adın"><button id="adkaydet">Adı kaydet</button>
 </section>
@@ -190,7 +189,7 @@ function goster(){
 const gecerli=v=>Number.isInteger(+v)&&+v>=0&&+v<=30;
 function onayAc(){
  if(!ben){
-  $('girisHata').textContent='Tahminlerini kaydetmek için giriş yapmanız gerekmektedir. Üye değilsen Vazgeç deyip sayfadaki Hızlı kayıt bölümünü kullan.';
+  $('girisHata').textContent='Tahminlerini kaydetmek için giriş yapmanız gerekmektedir. Üye değilsen Vazgeç deyip üstteki Hızlı Kayıt sekmesini kullan.';
   return $('girisPencere').showModal();
  }
  if(secim.some(x=>(x.a.value==='')!==(x.b.value==='')))return mesajGoster('Yarım kalan tahmin var: iki skoru da yaz.');
@@ -268,7 +267,7 @@ const taslak={};
 async function yukle(){
  const {data:{session}}=await db.auth.getSession();ben=session?.user||null;profil=null;
  if(ben)profil=(await db.from('profiles').select('ad,admin').eq('id',ben.id).maybeSingle()).data;
- $('giris').hidden=!!ben;$('ustGiris').hidden=$('kayitBtn').hidden=!!ben;$('kim').textContent=profil?.ad||'';$('adbol').hidden=!ben||!!profil;$('cikis').hidden=!ben;$('yonetim').hidden=!profil?.admin;
+ $('ustGiris').hidden=$('kayitBtn').hidden=!!ben;$('kim').textContent=profil?.ad||'';$('adbol').hidden=!ben||!!profil;$('cikis').hidden=!ben;$('yonetim').hidden=!profil?.admin;
  const {data:maclar,error}=await db.from('matches').select('*').eq('lig',sekme).order('baslar',{ascending:false}).limit(100);
  if(error)return mesaj('Maçlar yüklenemedi: '+error.message);
  const benim=ben?(await db.from('predictions').select('*').eq('user_id',ben.id)).data||[]:[];
@@ -330,10 +329,11 @@ async function girisYap(){
 }
 async function hizliKayit(){
  const ad=$('yeniAd').value.trim(),sifre=$('yeniSifre').value;
- if(ad.length<2||ad.includes('@'))return mesajGoster('Kullanıcı adı en az 2 karakter olmalı ve @ içermemeli.');
- if(!sifre)return mesajGoster('Bir şifre yaz.');
+ if(ad.length<2||ad.includes('@'))return $('kayitHata').textContent=('Kullanıcı adı en az 2 karakter olmalı ve @ içermemeli.');
+ if(!sifre)return $('kayitHata').textContent=('Bir şifre yaz.');
  const {data,error}=await db.auth.signUp({email:await adres(ad),password:sifre+EK});
- if(error)return mesajGoster(error.message.includes('already')?'Bu kullanıcı adı alınmış.':'Olmadı: '+error.message);
+ if(error)return $('kayitHata').textContent=(error.message.includes('already')?'Bu kullanıcı adı alınmış.':'Olmadı: '+error.message);
+ $('kayitPencere').close();$('yeniSifre').value='';
  const {error:h}=await db.from('profiles').insert({id:data.user.id,ad});
  await yukle();
  mesajGoster(h?'Bu ad alınmış, başka bir takma ad seç.':'Hoş geldin, '+ad+'!');
@@ -358,7 +358,8 @@ else{
  $('silOnayla').onclick=async()=>{const {error}=await db.from('matches').delete().eq('id',silId);$('silme').close();await yukle();mesajGoster(error?'Silinemedi: '+error.message:'Maç silindi.')};
  setInterval(()=>{if(!document.hidden)tebrikBak()},30000);
  ligleriYukle();
- $('kayitBtn').onclick=()=>{$('giris').scrollIntoView({block:'center'});$('yeniAd').focus()};
+ $('kayitBtn').onclick=()=>{$('kayitHata').textContent='';$('kayitPencere').showModal()};
+ $('kayitKapat').onclick=()=>$('kayitPencere').close();
  $('kuponBtn').onclick=()=>{
   if(!ben){$('girisHata').textContent='Kuponlarını görmek için giriş yapmanız gerekmektedir.';return $('girisPencere').showModal()}
   $('kuponOzet').textContent='Yükleniyor...';$('kuponPencere').showModal();kuponYukle();kuponSayac=setInterval(kuponYukle,60000)};
