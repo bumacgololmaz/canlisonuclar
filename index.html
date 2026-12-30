@@ -90,13 +90,13 @@ header{padding:.6rem 1rem}h1{font-size:1.6rem;margin:0}main h2{margin:.6rem 0 .4
 *,*::before,*::after,::placeholder{text-transform:lowercase!important}
 .puannav{display:flex;flex-wrap:wrap;justify-content:center;gap:.35rem;margin-bottom:.5rem}.puannav a{background:#0f3d2a;color:#ffcf33;text-decoration:none;font-weight:700;font-size:.85rem;padding:.3rem .7rem;border-radius:.35rem}.puannav a[aria-current]{background:#ffcf33;color:#000}
 @media(min-width:60rem){main>.puannav{grid-column:1/-1}}
-#puanLink{background:#ffcf33;color:#000;font-weight:800;text-decoration:none;padding:.55rem 1.1rem;border-radius:.35rem}
+.sayfalink{background:#ffcf33;color:#000;font-weight:800;text-decoration:none;padding:.55rem 1.1rem;border-radius:.35rem}
 #nasil{margin-top:1.5rem;text-align:center;font-size:.8rem}#nasil summary{text-decoration:underline;font-weight:400}#nasil ol{display:inline-block;text-align:left}
 </style>
 </head>
 <body>
 <main>
-<nav id="ustbar" aria-label="Üst menü"><button id="kayitBtn" hidden>Hızlı Kayıt</button><a id="puanLink" href="puan.html">Puan Durumu</a><button id="ustGiris" hidden>Giriş Yap</button><button id="kuponBtn">Kuponlarım</button><button id="cikis" hidden>Çıkış Yap</button><span id="kim"></span></nav>
+<nav id="ustbar" aria-label="Üst menü"><button id="kayitBtn" hidden>Hızlı Kayıt</button><a class="sayfalink" href="puan.html">Puan Durumu</a><a class="sayfalink" href="gol-kralligi.html">Gol Krallığı</a><a class="sayfalink" href="sonuclar.html">Maç Sonuçları</a><button id="ustGiris" hidden>Giriş Yap</button><button id="kuponBtn">Kuponlarım</button><button id="cikis" hidden>Çıkış Yap</button><span id="kim"></span></nav>
 
 <dialog id="kuponPencere"><h2>Kuponlarım</h2><p id="kuponOzet"></p><div id="kuponListe"></div><button id="kuponKapat">Kapat</button></dialog>
 <dialog id="kayitPencere"><h2>Hızlı Kayıt</h2>

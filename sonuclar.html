@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>maç sonuçları - bu maç gol olmaz</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef3ef;--card:#fff;--ink:#10271c;--line:#c9d6cd}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1b14;--card:#142a1f;--ink:#e8f2ec;--line:#2b4a3a}}
+*,*::before,*::after{box-sizing:border-box;text-transform:lowercase!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:52rem;margin:auto;padding:1rem}a{color:inherit}
+.kutu{overflow-x:auto;background:var(--card);border-radius:.5rem}
+table{width:100%;border-collapse:collapse}
+th,td{padding:.45rem .5rem;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th:nth-child(2),td:nth-child(2){text-align:left}
+.puannav{display:flex;flex-wrap:wrap;justify-content:center;gap:.35rem;margin-bottom:.5rem}.puannav a{background:#0f3d2a;color:#ffcf33;text-decoration:none;font-weight:700;font-size:.85rem;padding:.3rem .7rem;border-radius:.35rem}.puannav a[aria-current]{background:#ffcf33;color:#000}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">← tahmin sayfasına dön</a></p>
+<nav class="puannav"><a href="#super-lig">Süper Lig</a><a href="#ingiltere-premier-ligi">Premier Lig</a><a href="#ispanya-la-liga">La Liga</a><a href="#italya-serie-a-ligi">Serie A</a><a href="#almanya-bundesliga">Bundesliga</a><a href="#fransa-ligue-1">Ligue 1</a></nav>
+<h1 id="baslik">Maç Sonuçları</h1>
+<p id="bilgi" role="status"></p>
+<div class="kutu"><table><thead id="bas"></thead><tbody id="govde"></tbody></table></div>
+</main>
+<script>
+const ADRES='https://oevntoxvrvnzhpmxcxwi.supabase.co',ANAHTAR='sb_publishable_lt_LJb7eJJ7sbq0cZtYjMA_J_q-8BIy',TUR='results';
+const AD={name:'oyuncu',team:'takım',play:'maç',goals:'gol',goal:'gol',home:'ev sahibi',away:'deplasman',skor:'skor',score:'skor',date:'tarih',rank:'#'};
+const $=id=>document.getElementById(id),linkler=[...document.querySelectorAll('.puannav a')];
+const secili=()=>location.hash.slice(1)||'super-lig';
+const hucre=(tur,m)=>{const c=document.createElement(tur);c.textContent=m;return c};
+async function yukle(){
+ const lig=secili();
+ linkler.forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+lig));
+ $('govde').lang=lig==='super-lig'?'tr':'en';
+ $('bas').replaceChildren();$('govde').replaceChildren();$('bilgi').textContent='yükleniyor...';
+ try{
+  const r=await fetch(ADRES+'/rest/v1/spor_veri?select=veri,guncel&tur=eq.'+TUR+'&lig=eq.'+encodeURIComponent(lig),{headers:{apikey:ANAHTAR}});
+  if(!r.ok)throw 0;
+  const [s]=await r.json();
+  if(lig!==secili())return;
+  if(!s)return $('bilgi').textContent='bu lig için henüz veri yok.';
+  $('bilgi').textContent='son güncelleme: '+new Date(s.guncel).toLocaleDateString('tr-TR');
+  const alanlar=Object.keys(s.veri[0]).filter(k=>!/key|url|logo|icon|image|^id$/i.test(k));
+  const tr=document.createElement('tr');tr.append(...alanlar.map(k=>hucre('th',AD[k]||k)));$('bas').append(tr);
+  $('govde').replaceChildren(...s.veri.map(v=>{const t=document.createElement('tr');
+   t.append(...alanlar.map(k=>hucre('td',v[k]&&typeof v[k]==='object'?Object.values(v[k]).join(' '):v[k]??'')));return t}));
+ }catch(e){$('bilgi').textContent='veriler yüklenemedi.'}
+}
+addEventListener('hashchange',yukle);yukle();
+</script>
+</body>
+</html>
