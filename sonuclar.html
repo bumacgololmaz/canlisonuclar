@@ -29,6 +29,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
 const ADRES='https://oevntoxvrvnzhpmxcxwi.supabase.co',ANAHTAR='sb_publishable_lt_LJb7eJJ7sbq0cZtYjMA_J_q-8BIy',TUR='results';
 const AD={name:'oyuncu',team:'takım',play:'maç',goals:'gol',goal:'gol',home:'ev sahibi',away:'deplasman',skor:'skor',score:'skor',date:'tarih',rank:'#'};
 const $=id=>document.getElementById(id),linkler=[...document.querySelectorAll('.puannav a')];
+const gun=x=>/^\d{4}-\d{2}-\d{2}T/i.test(x)?new Date(x.toUpperCase()).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'}):x;
 const secili=()=>location.hash.slice(1)||'super-lig';
 const hucre=(tur,m)=>{const c=document.createElement(tur);c.textContent=m;return c};
 async function yukle(){
@@ -46,7 +47,7 @@ async function yukle(){
   const alanlar=Object.keys(s.veri[0]).filter(k=>!/key|url|logo|icon|image|^id$/i.test(k));
   const tr=document.createElement('tr');tr.append(...alanlar.map(k=>hucre('th',AD[k]||k)));$('bas').append(tr);
   $('govde').replaceChildren(...s.veri.map(v=>{const t=document.createElement('tr');
-   t.append(...alanlar.map(k=>hucre('td',v[k]&&typeof v[k]==='object'?Object.values(v[k]).join(' '):v[k]??'')));return t}));
+   t.append(...alanlar.map(k=>hucre('td',v[k]&&typeof v[k]==='object'?Object.values(v[k]).join(' '):gun(v[k]??''))));return t}));
  }catch(e){$('bilgi').textContent='veriler yüklenemedi.'}
 }
 addEventListener('hashchange',yukle);yukle();
