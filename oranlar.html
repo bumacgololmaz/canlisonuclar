@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oranlar - bu maç gol olmaz</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef3ef;--card:#fff;--ink:#10271c;--line:#c9d6cd}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1b14;--card:#142a1f;--ink:#e8f2ec;--line:#2b4a3a}}
+*,*::before,*::after{box-sizing:border-box;text-transform:lowercase!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:52rem;margin:auto;padding:1rem}a{color:inherit}
+.kutu{overflow-x:auto;background:var(--card);border-radius:.5rem}
+table{width:100%;border-collapse:collapse}
+th,td{padding:.45rem .5rem;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}
+.puannav{display:flex;flex-wrap:wrap;justify-content:center;gap:.35rem;margin-bottom:.5rem}.puannav a{background:#0f3d2a;color:#ffcf33;text-decoration:none;font-weight:700;font-size:.85rem;padding:.3rem .7rem;border-radius:.35rem}.puannav a[aria-current]{background:#ffcf33;color:#000}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">← tahmin sayfasına dön</a></p>
+<nav class="puannav"><a href="#soccer_uefa_champs_league">Şampiyonlar Ligi</a><a href="#soccer_turkey_super_league">Süper Lig</a><a href="#soccer_epl">Premier Lig</a><a href="#soccer_spain_la_liga">La Liga</a><a href="#soccer_italy_serie_a">Serie A</a><a href="#soccer_germany_bundesliga">Bundesliga</a><a href="#soccer_france_ligue_one">Ligue 1</a></nav>
+<h1>Oranlar</h1>
+<p>Ortalama oranlar, bilgi amaçlıdır. Canlı değildir, günde bir güncellenir. Bu sitede bahis oynatılmaz.</p>
+<p id="bilgi" role="status"></p>
+<div class="kutu"><table><thead><tr><th>tarih</th><th>maç</th><th>1</th><th>X</th><th>2</th><th>2,5 alt</th><th>2,5 üst</th></tr></thead><tbody id="govde"></tbody></table></div>
+</main>
+<script>
+const ADRES='https://oevntoxvrvnzhpmxcxwi.supabase.co',ANAHTAR='sb_publishable_lt_LJb7eJJ7sbq0cZtYjMA_J_q-8BIy';
+const $=id=>document.getElementById(id),linkler=[...document.querySelectorAll('.puannav a')];
+const secili=()=>location.hash.slice(1)||linkler[0].hash.slice(1);
+async function yukle(){
+ const lig=secili();
+ linkler.forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+lig));
+ $('govde').lang=lig==='soccer_turkey_super_league'?'tr':'en';
+ $('govde').replaceChildren();$('bilgi').textContent='yükleniyor...';
+ try{
+  const r=await fetch(ADRES+'/rest/v1/spor_veri?select=veri,guncel&tur=eq.odds&lig=eq.'+encodeURIComponent(lig),{headers:{apikey:ANAHTAR}});
+  if(!r.ok)throw 0;
+  const [s]=await r.json();
+  if(lig!==secili())return;
+  const maclar=(s?.veri||[]).filter(m=>new Date(m.tarih)>new Date());
+  if(!maclar.length)return $('bilgi').textContent='bu lig için şu anda oran yok.';
+  $('bilgi').textContent='son güncelleme: '+new Date(s.guncel).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'});
+  $('govde').replaceChildren(...maclar.map(m=>{const t=document.createElement('tr');
+   [new Date(m.tarih).toLocaleDateString('tr-TR',{day:'numeric',month:'short'}),m.ev+' - '+m.dep,m.o1,m.ox,m.o2,m.alt,m.ust].forEach(v=>{const c=document.createElement('td');c.textContent=v??'-';t.append(c)});
+   return t}));
+ }catch(e){$('bilgi').textContent='oranlar yüklenemedi.'}
+}
+addEventListener('hashchange',yukle);yukle();
+</script>
+</body>
+</html>
