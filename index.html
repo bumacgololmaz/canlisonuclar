@@ -93,6 +93,19 @@ header{padding:.6rem 1rem}h1{font-size:1.6rem;margin:0}main h2{margin:.6rem 0 .4
 .sayfalink{background:#ffcf33;color:#000;font-weight:800;text-decoration:none;padding:.55rem 1.1rem;border-radius:.35rem}
 #nasil{margin-top:1.5rem;text-align:center;font-size:.8rem}#nasil summary{text-decoration:underline;font-weight:400}#nasil ol{display:inline-block;text-align:left}
 #ustbar #kayitBtn{margin-left:auto}#ustbar #ustGiris{order:9;margin-left:auto}
+#maclar{gap:2px}
+#maclar .mac{grid-template-columns:4.5rem minmax(7rem,1fr) auto auto;grid-template-areas:"tarih ev orta secim" "tarih dep orta secim" "tarih gol orta secim";gap:.15rem .7rem;padding:.4rem .6rem;border-radius:.2rem;background:#1c2226;color:#fff;border-color:#2f3a40}
+#maclar .tarih{grid-area:tarih;text-align:center}#maclar .takim.ev{grid-area:ev;text-align:left;align-self:end}#maclar .takim.dep{grid-area:dep;text-align:left}
+#maclar .orta{grid-area:orta;flex-direction:column;min-width:0;gap:.2rem}#maclar .orta>strong{display:none}
+#maclar .adimli{flex-direction:row}#maclar .orta input{width:2.6rem;height:2rem;font-size:1.1rem}#maclar .adimbtn{width:1.8rem;height:1.8rem;font-size:1.1rem}
+#maclar .ekstra{grid-area:secim;border:0;padding:0;gap:.6rem;flex-wrap:nowrap;align-items:center}
+#maclar .ek{grid-area:secim;align-self:center}#maclar .golsatir{grid-area:gol;justify-content:flex-start}#maclar .golsatir .golbtn{padding:.15rem .7rem;font-size:.75rem}
+#maclar .secenekler{gap:2px}
+#maclar .secim{display:flex;flex-direction:column;align-items:center;min-width:3.1rem;padding:.2rem .3rem;border-radius:.15rem;background:#2b3338;color:#7fd0ff;border-color:#3a464d}
+#maclar .secim small{color:#aab7be;font-size:.7rem;margin:0}
+#maclar .secim[aria-pressed=true]{background:#ffcf33;color:#000}#maclar .secim[aria-pressed=true] small{color:#000}
+#maclar .yon{grid-column:1/-1}
+@media(max-width:80rem){#maclar .mac{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tarih tarih" "ev orta" "dep orta" "gol orta" "secim secim"}#maclar .tarih{text-align:left}#maclar .ekstra{flex-wrap:wrap;justify-content:flex-start;margin-top:.3rem}}
 </style>
 </head>
 <body>
@@ -180,6 +193,8 @@ function goster(){
  $('secilenler').replaceChildren(...liste.map(x=>{
   const d=el('div',null,'kalem'),yazilar=el('div'),sil=el('button','✕','cikar');
   yazilar.append(el('strong',`${x.m.ev} - ${x.m.dep}`),el('div',yazi(veri(x))));
+  const or=[x.ms.value&&x.o[{'1':'o1','X':'ox','2':'o2'}[x.ms.value]],x.au.value&&x.o[x.au.value]].filter(Boolean);
+  if(or.length)yazilar.append(el('small','oran: '+or.map(v=>(+v).toFixed(2)).join(' · ')));
   sil.setAttribute('aria-label','Kupondan çıkar');
   sil.onclick=()=>{x.a.value=x.b.value=x.ms.value=x.au.value=x.kg.value='';goster()};
   d.append(yazilar,sil);return d;
@@ -237,7 +252,7 @@ async function ligleriYukle(){
 }
 let sayfa=0;
 function sayfala(){
- const liste=[...$('maclar').querySelectorAll('.mac')],boy=Math.max(5,Math.floor((innerHeight-250)/155)),son=Math.max(1,Math.ceil(liste.length/boy));
+ const liste=[...$('maclar').querySelectorAll('.mac')],boy=Math.max(5,Math.floor((innerHeight-250)/130)),son=Math.max(1,Math.ceil(liste.length/boy));
  sayfa=Math.min(Math.max(sayfa,0),son-1);
  liste.forEach((k,i)=>k.hidden=Math.floor(i/boy)!==sayfa);
  $('sayfalar').hidden=son<2;$('sayfano').textContent=`${sayfa+1} / ${son}`;
@@ -265,6 +280,11 @@ async function kuponYukle(){
  }));
 }
 const taslak={};
+const ORAN_LIG={'Şampiyonlar Ligi':'soccer_uefa_champs_league','Süper Lig':'soccer_turkey_super_league','Premier Lig':'soccer_epl','La Liga':'soccer_spain_la_liga','Serie A':'soccer_italy_serie_a','Bundesliga':'soccer_germany_bundesliga','Ligue 1':'soccer_france_ligue_one'};
+// iki kaynaktaki takim adlari farkli yazilabiliyor, sadelestirip karsilastiriyoruz
+const sade=x=>x.replace(/ı/g,'i').replace(/İ/g,'I').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w&&!['fc','fk','sk','cf','afc','ac','as','club','bb','sc'].includes(w));
+const ayni=(x,y)=>{let a=sade(x),b=sade(y);if(a.length>b.length)[a,b]=[b,a];return a.length>0&&a.every(w=>b.some(z=>z===w||(w.length>3&&z.startsWith(w))||(z.length>3&&w.startsWith(z))))};
+const oranBul=(liste,m)=>liste.find(o=>Math.abs(new Date(o.tarih)-new Date(m.baslar))<10*864e5&&ayni(o.ev,m.ev)&&ayni(o.dep,m.dep))||{};
 async function yukle(){
  const {data:{session}}=await db.auth.getSession();ben=session?.user||null;profil=null;
  if(ben)profil=(await db.from('profiles').select('ad,admin').eq('id',ben.id).maybeSingle()).data;
@@ -275,6 +295,7 @@ async function yukle(){
  const simdi=Date.now(),uzaklik=m=>new Date(m.baslar)-simdi;
  // once yaklasan maclar (en yakin ustte), sonra gecmis maclar (en yeni ustte)
  maclar.sort((x,y)=>{const a=uzaklik(x),b=uzaklik(y);return (a<=0)-(b<=0)||Math.abs(a)-Math.abs(b)});
+ const oranlar=ORAN_LIG[sekme]?(await db.from('spor_veri').select('veri').eq('tur','odds').eq('lig',ORAN_LIG[sekme]).maybeSingle()).data?.veri||[]:[];
  secim=[];
  $('maclar').lang=sekme==='Süper Lig'?'tr':'en';
  $('maclar').replaceChildren(...maclar.map(m=>{
@@ -286,15 +307,16 @@ async function yukle(){
    gol.onclick=()=>{a.value=b.value=0;goster()};
    const sec=(ad,liste)=>{
     const g=el('div',null,'grup'),sira=el('div',null,'secenekler');let deger='';
-    const dugmeler=liste.map(([v,y])=>{const d=el('button',y,'secim');d.dataset.v=v;d.setAttribute('aria-pressed','false');d.onclick=()=>{g.value=deger===v?'':v;goster()};return d});
+    const dugmeler=liste.map(([v,y,oran])=>{const d=el('button',null,'secim');d.append(el('small',y),el('b',oran?(+oran).toFixed(2):'-'));d.dataset.oran=oran||'';d.dataset.v=v;d.setAttribute('aria-pressed','false');d.onclick=()=>{g.value=deger===v?'':v;goster()};return d});
     Object.defineProperty(g,'value',{get:()=>deger,set:v=>{deger=v;dugmeler.forEach(d=>d.setAttribute('aria-pressed',d.dataset.v===v))}});
     sira.append(...dugmeler);g.append(el('small',ad),sira);return g};
-   const ms=sec('Kim Kazanır?',[['1','1'],['X','X'],['2','2']]),au=sec('Alt/Üst 2,5',[['alt','Alt'],['ust','Üst']]),kg=sec('Karşılıklı Gol',[['true','Olur'],['false','Olmaz']]);
+   const o=oranBul(oranlar,m);
+   const ms=sec('Kim Kazanır?',[['1','1',o.o1],['X','X',o.ox],['2','2',o.o2]]),au=sec('Alt/Üst 2,5',[['alt','Alt',o.alt],['ust','Üst',o.ust]]),kg=sec('Karşılıklı Gol',[['true','Var'],['false','Yok']]);
    const ekstra=el('div',null,'ekstra');ekstra.append(ms,au,kg);
    a.oninput=b.oninput=goster;orta.append(adimli(a,b),el('strong',':'),adimli(b,a));
    const golsatir=el('div',null,'golsatir');golsatir.append(gol);k.append(ekstra,golsatir);
    [a.value,b.value,ms.value,au.value,kg.value]=taslak[m.id]||['','','','',''];
-   secim.push({m,a,b,ms,au,kg});
+   secim.push({m,a,b,ms,au,kg,o});
   }else{
    orta.append(el('span',m.ev_gol!=null?`${m.ev_gol} - ${m.dep_gol}`:t&&t.ev_gol!=null?`${t.ev_gol} - ${t.dep_gol}`:'vs','skorbuyuk'));
    ek.textContent=t?`${m.ev_gol!=null?'Tahminin':'✅ Tahminin'}: ${yazi(t)}`:m.ev_gol!=null?'Maç bitti':basladi?'Tahmin kapandı':'';
