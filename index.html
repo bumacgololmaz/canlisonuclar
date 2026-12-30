@@ -98,7 +98,7 @@ header{padding:.6rem 1rem}h1{font-size:1.6rem;margin:0}main h2{margin:.6rem 0 .4
 <dialog id="kayitPencere"><h2>Hızlı Kayıt</h2>
 <input id="yeniAd" maxlength="20" autocomplete="username" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı">
 <input id="yeniSifre" type="password" maxlength="50" autocomplete="new-password" placeholder="Şifre" aria-label="Şifre">
-<small>Şifreni unutma, sıfırlama henüz yok. Kullanıcı adın ve puanın sıralamada görünür.</small>
+<small>Kayıt ol ve sıralamada yerini kap! Puan topladıkça ödüllere bir adım daha yaklaş!</small>
 <p id="kayitHata" role="alert"></p><button id="uye">Kaydı tamamla</button><button id="kayitKapat">Vazgeç</button></dialog>
 <dialog id="girisPencere"><h2>Giriş yap</h2>
 <input id="eposta" autocomplete="username" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı">
@@ -128,10 +128,7 @@ header{padding:.6rem 1rem}h1{font-size:1.6rem;margin:0}main h2{margin:.6rem 0 .4
 <div class="kart"><input id="ev" placeholder="Ev sahibi"><input id="dep" placeholder="Deplasman">
 <input id="saat" type="datetime-local" aria-label="Başlama saati"><button id="ekle">Maçı ekle</button></div>
 </section>
-<footer>
-<details><summary>Hakkımızda</summary><p>Bu Maç Gol Olmaz, arkadaşlar arasındaki maç iddialarını kayda geçiren parasız bir tahmin oyunudur. Bahis oynatılmaz, para veya ödül yoktur.</p></details>
-<details><summary>Gizlilik</summary><p>Kullanıcı adını ve tahminlerini saklarız. Veriler Supabase’de tutulur, site Cloudflare üzerinden yayınlanır. Takma adın ve puanın herkese görünür. Maç başlayınca tahminini diğer üyeler görebilir. Oturumun tarayıcında saklanır. Hesabını sildirmek için site yöneticisine yazabilirsin.</p></details>
-</footer>
+<p style="text-align:center;margin-top:1.5rem"><a href="gizlilik.html" style="color:inherit;font-size:.8rem">Gizlilik</a></p>
 </main>
 <button id="paylas">Bağlantıyı paylaş</button>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
