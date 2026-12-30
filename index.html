@@ -86,11 +86,14 @@ header{padding:.6rem 1rem}h1{font-size:1.6rem;margin:0}main h2{margin:.6rem 0 .4
 .adimli input{-moz-appearance:textfield;appearance:textfield;height:2.8rem}
 .adimli input::-webkit-inner-spin-button{-webkit-appearance:none}
 @media(max-width:75rem){.adimli{flex-direction:column-reverse}}
+#ustbar{justify-content:center;flex-wrap:wrap;background:var(--board);padding:.5rem;border-radius:.5rem}
+#ustbar button{background:#ffcf33;color:#000;font-weight:800;text-transform:uppercase;padding:.55rem 1.1rem}
+#ustbar #kim{color:#ffcf33;font-weight:700}
 </style>
 </head>
 <body>
 <main>
-<div id="ustbar"><span id="kim"></span><button id="kuponBtn" hidden>Kuponlarım</button><button id="ustGiris" hidden>Giriş yap</button><button id="cikis" hidden>Çıkış yap</button></div>
+<nav id="ustbar" aria-label="Üst menü"><button id="kayitBtn" hidden>Kayıt Ol</button><button id="ustGiris" hidden>Giriş Yap</button><button id="kuponBtn">Kuponlarım</button><button id="cikis" hidden>Çıkış Yap</button><span id="kim"></span></nav>
 <dialog id="kuponPencere"><h2>Kuponlarım</h2><p id="kuponOzet"></p><div id="kuponListe"></div><button id="kuponKapat">Kapat</button></dialog>
 <dialog id="girisPencere"><h2>Giriş yap</h2>
 <input id="eposta" autocomplete="username" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı">
@@ -265,7 +268,7 @@ const taslak={};
 async function yukle(){
  const {data:{session}}=await db.auth.getSession();ben=session?.user||null;profil=null;
  if(ben)profil=(await db.from('profiles').select('ad,admin').eq('id',ben.id).maybeSingle()).data;
- $('giris').hidden=!!ben;$('ustGiris').hidden=!!ben;$('kuponBtn').hidden=!ben;$('kim').textContent=profil?.ad||'';$('adbol').hidden=!ben||!!profil;$('cikis').hidden=!ben;$('yonetim').hidden=!profil?.admin;
+ $('giris').hidden=!!ben;$('ustGiris').hidden=$('kayitBtn').hidden=!!ben;$('kim').textContent=profil?.ad||'';$('adbol').hidden=!ben||!!profil;$('cikis').hidden=!ben;$('yonetim').hidden=!profil?.admin;
  const {data:maclar,error}=await db.from('matches').select('*').eq('lig',sekme).order('baslar',{ascending:false}).limit(100);
  if(error)return mesaj('Maçlar yüklenemedi: '+error.message);
  const benim=ben?(await db.from('predictions').select('*').eq('user_id',ben.id)).data||[]:[];
@@ -355,7 +358,10 @@ else{
  $('silOnayla').onclick=async()=>{const {error}=await db.from('matches').delete().eq('id',silId);$('silme').close();await yukle();mesajGoster(error?'Silinemedi: '+error.message:'Maç silindi.')};
  setInterval(()=>{if(!document.hidden)tebrikBak()},30000);
  ligleriYukle();
- $('kuponBtn').onclick=()=>{$('kuponOzet').textContent='Yükleniyor...';$('kuponPencere').showModal();kuponYukle();kuponSayac=setInterval(kuponYukle,60000)};
+ $('kayitBtn').onclick=()=>{$('giris').scrollIntoView({block:'center'});$('yeniAd').focus()};
+ $('kuponBtn').onclick=()=>{
+  if(!ben){$('girisHata').textContent='Kuponlarını görmek için giriş yapmanız gerekmektedir.';return $('girisPencere').showModal()}
+  $('kuponOzet').textContent='Yükleniyor...';$('kuponPencere').showModal();kuponYukle();kuponSayac=setInterval(kuponYukle,60000)};
  $('kuponKapat').onclick=()=>$('kuponPencere').close();
  $('kuponPencere').onclose=()=>clearInterval(kuponSayac);
  $('onceki').onclick=()=>{sayfa--;sayfala()};$('sonraki').onclick=()=>{sayfa++;sayfala()};
