@@ -68,15 +68,15 @@ for(const y of [-1,1]){
  ekle(silindir(.09,.72),0xffa000,y*.55,.52,0,kaleci).rotation.z=-y*.85;
  ekle(new THREE.SphereGeometry(.15,12,10),0x22dd55,y*.83,.77,0,kaleci);
 }
-const top=ekle(new THREE.IcosahedronGeometry(.17,1),0xffffff,0,.17,11);
-top.material.flatShading=true;
+const futbol=ekle(new THREE.IcosahedronGeometry(.17,1),0xffffff,0,.17,11);
+futbol.material.flatShading=true;
 const leke=new THREE.IcosahedronGeometry(.055,0);
-for(const p of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])ekle(leke,0x111111,p[0]*.14,p[1]*.14,p[2]*.14,top);
+for(const p of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])ekle(leke,0x111111,p[0]*.14,p[1]*.14,p[2]*.14,futbol);
 
 let atislar=[],ucus=null,rekor=0,once=0;
 try{rekor=+localStorage.getItem('penalti3d-rekor')||0}catch(e){}
 function yaz(){$('skor').textContent=Array.from({length:5},(_,i)=>atislar[i]===undefined?'⚪':atislar[i]?'✅':'❌').join('');$('rekor').textContent='en iyin: '+rekor+' / 5'}
-function hazirla(){ucus=null;top.position.set(0,.17,11);kaleci.position.set(0,1.1,.25);kaleci.rotation.z=0;yaz();
+function hazirla(){ucus=null;futbol.position.set(0,.17,11);kaleci.position.set(0,1.1,.25);kaleci.rotation.z=0;yaz();
  if(atislar.length<5)$('mesaj').textContent='Vurmak İstediğin Yere Dokun'}
 const isin=new THREE.Raycaster(),duzlem=new THREE.Plane(new THREE.Vector3(0,0,1),0);
 cizici.domElement.onpointerdown=e=>{
@@ -116,13 +116,13 @@ function dongu(z){
   ucus.t+=dt;const u=ucus,p=Math.min(1,u.t/.6),q=Math.min(1,u.t/.55),y=1-(1-q)*(1-q);
   kaleci.position.x=u.x*y;kaleci.position.y=1.1+(u.y-1.1)*y;kaleci.rotation.z=u.aci*y;
   if(!u.sonuc){
-   top.position.set(u.h.x*p,.17+(u.h.y-.17)*p+Math.sin(Math.PI*p)*.35,11*(1-p)+(p===1?0:0));
-   top.rotation.x-=20*dt;
+   futbol.position.set(u.h.x*p,.17+(u.h.y-.17)*p+Math.sin(Math.PI*p)*.35,11*(1-p)+(p===1?0:0));
+   futbol.rotation.x-=20*dt;
    if(p===1)karar();
   }else{
    const s=u.sonuc,hedefZ=s==='gol'?-1.6:s==='aut'?-4:3;
-   top.position.z+=(hedefZ-top.position.z)*Math.min(1,dt*5);
-   top.position.y=Math.max(.17,top.position.y-dt*(s==='aut'?.3:2.2));
+   futbol.position.z+=(hedefZ-futbol.position.z)*Math.min(1,dt*5);
+   futbol.position.y=Math.max(.17,futbol.position.y-dt*(s==='aut'?.3:2.2));
    if(u.t>2.3&&atislar.length<5)hazirla();
   }
  }
