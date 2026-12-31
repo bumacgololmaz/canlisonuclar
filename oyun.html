@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Araba Yarışı - Bu Maç Gol Olmaz</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1b14;color:#fff;font:16px/1.5 system-ui,sans-serif;text-transform:capitalize;text-align:center}
+main{max-width:52rem;margin:auto;padding:.75rem}a{color:#ffcf33}h1{margin:.2rem 0}
+#sahne{position:relative;aspect-ratio:8/5;border-radius:.5rem;overflow:hidden;background:#000}canvas{display:block}#hud,#orta{position:absolute;pointer-events:none;background:#000a;border-radius:.5rem;padding:.4rem .7rem}#hud{left:.5rem;top:.5rem;text-align:left;white-space:pre-line;font-weight:700}#orta{left:50%;top:40%;transform:translate(-50%,-50%);color:#ffcf33;font-weight:800;font-size:1.3rem}
+.tus{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-top:.5rem}
+button{font:inherit;font-weight:800;border:0;border-radius:.4rem;background:#1d4a52;color:#fff;padding:1rem;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#ses{margin-top:.4rem;padding:.4rem 1rem}
+#basla{background:#ffcf33;color:#000;margin-top:.5rem;width:100%}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">← tahmin sayfasına dön</a></p>
+<h1>Araba Yarışı</h1>
+<div id="sahne"><div id="hud"></div><div id="orta">Hazır Mısın?</div></div>
+<div class="tus"><button data-t="sol">◀ sol</button><button data-t="fren">fren</button><button data-t="gaz">gaz</button><button data-t="sag">sağ ▶</button></div>
+<button id="basla">Yarışı Başlat</button>
+<button id="ses">🔊 Ses Açık</button>
+<p>Klavye: yön tuşları veya W A S D. 60 saniyede en uzağa git, araçlara çarpma, yoldan çıkma.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),tus={};
+let oyun=false,hiz=0,off=0,yol=0,sure=60,araclar=[],yeni=0,sarsinti=0,once=0,rekor=0,don=0;
+try{rekor=+localStorage.getItem('yaris-rekor')||0}catch(e){}
+const ESLE={arrowleft:'sol',a:'sol',arrowright:'sag',d:'sag',arrowup:'gaz',w:'gaz',arrowdown:'fren',s:'fren'};
+for(const [ad,v] of [['keydown',true],['keyup',false]])addEventListener(ad,e=>{const t=ESLE[e.key.toLowerCase()];if(t){tus[t]=v;e.preventDefault()}});
+document.querySelectorAll('[data-t]').forEach(b=>{b.onpointerdown=()=>tus[b.dataset.t]=true;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>tus[b.dataset.t]=false;b.oncontextmenu=e=>e.preventDefault()});
+addEventListener('blur',()=>Object.keys(tus).forEach(k=>tus[k]=false));
+
+// motor sesi
+let ac,motor,kazanc,sesli=true;
+function sesBaslat(){
+ try{
+  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();motor=ac.createOscillator();motor.type='sawtooth';
+   const f=ac.createBiquadFilter();f.frequency.value=600;kazanc=ac.createGain();kazanc.gain.value=0;
+   motor.connect(f);f.connect(kazanc);kazanc.connect(ac.destination);motor.start()}
+  ac.resume();
+ }catch(e){}
+}
+$('ses').onclick=()=>{sesli=!sesli;$('ses').textContent=sesli?'🔊 Ses Açık':'🔇 Ses Kapalı'};
+
+if(!window.THREE){$('orta').textContent='3D kütüphanesi yüklenemedi.';throw new Error('three')}
+const sahne=new THREE.Scene();sahne.background=new THREE.Color(0x87b5e0);sahne.fog=new THREE.Fog(0x87b5e0,60,240);
+const kamera=new THREE.PerspectiveCamera(65,1.6,.1,500);
+let ciz;
+try{ciz=new THREE.WebGLRenderer({antialias:true})}catch(e){$('orta').textContent='Cihazın 3D desteklemiyor.';throw e}
+ciz.setPixelRatio(Math.min(devicePixelRatio,1.5));ciz.shadowMap.enabled=true;$('sahne').prepend(ciz.domElement);
+const boyut=()=>{const w=$('sahne').clientWidth;ciz.setSize(w,w/1.6)};addEventListener('resize',boyut);boyut();
+sahne.add(new THREE.HemisphereLight(0xffffff,0x335533,.75));
+const gunes=new THREE.DirectionalLight(0xfff0d0,.9);gunes.position.set(15,30,10);gunes.castShadow=true;
+Object.assign(gunes.shadow.camera,{left:-30,right:30,top:30,bottom:-60});gunes.shadow.mapSize.set(1024,1024);sahne.add(gunes);
+
+const mat=(renk,p=30)=>new THREE.MeshPhongMaterial({color:renk,shininess:p});
+function kutu(w,h,d,m,x=0,y=0,z=0,ust=sahne){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=h>.2;o.receiveShadow=true;ust.add(o);return o}
+const cim=new THREE.Mesh(new THREE.PlaneGeometry(600,600),mat(0x3f8a3a,0));cim.rotation.x=-Math.PI/2;cim.position.y=-.06;cim.receiveShadow=true;sahne.add(cim);
+
+const merkez=d=>Math.sin(d*.008)*18+Math.sin(d*.021)*6;
+const egim=d=>(merkez(d+1)-merkez(d-1))/2;
+const L=5,asfalt=mat(0x3c3f44,8),beyaz=mat(0xf2f2f2),kirmizi=mat(0xcc2222);
+const parcalar=Array.from({length:52},()=>{const g=new THREE.Group(),kenar=[],cizgi=[];
+ kutu(13,.05,L+.4,asfalt,0,-.025,0,g);
+ for(const x of [-6.7,6.7])kenar.push(kutu(.5,.14,L+.3,beyaz,x,.03,0,g));
+ for(const x of [-2,2])cizgi.push(kutu(.18,.02,L*.6,beyaz,x,.02,0,g));
+ sahne.add(g);return{g,kenar,cizgi}});
+const agaclar=Array.from({length:40},(_,i)=>{const g=new THREE.Group();
+ kutu(.5,2,.5,mat(0x5b3a1e),0,1,0,g);
+ const y=new THREE.Mesh(new THREE.ConeGeometry(1.8,4.5,8),mat(0x1f5c2e,5));y.position.y=4;y.castShadow=true;g.add(y);
+ sahne.add(g);return{g,i,yan:(i%2?1:-1)*(10+(i*7)%9)}});
+
+const lastik=mat(0x111111,5),cam=mat(0x223a55,120);
+function araba(renk){
+ const g=new THREE.Group(),boya=mat(renk,100);
+ kutu(2.1,.55,4.2,boya,0,.65,0,g);
+ kutu(1.8,.55,2,cam,0,1.18,.25,g);
+ kutu(1.7,.12,1.4,boya,0,1.5,.3,g);
+ kutu(2,.1,.5,boya,0,1.1,1.95,g);
+ for(const x of [-.7,.7]){kutu(.45,.16,.06,mat(0xff2222),x,.75,2.12,g);kutu(.45,.16,.06,mat(0xffffcc),x,.7,-2.12,g)}
+ g.tekerler=[];
+ for(const x of [-1.05,1.05])for(const z of [-1.35,1.35]){
+  const t=new THREE.Group();t.position.set(x,.45,z);
+  const l=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.4,18),lastik);l.rotation.z=Math.PI/2;l.castShadow=true;t.add(l);
+  kutu(.44,.5,.12,mat(0xbbbbbb,90),0,0,0,t);g.add(t);g.tekerler.push(t)}
+ sahne.add(g);return g;
+}
+const ben=araba(0xe11d2e);
+
+$('basla').onclick=e=>{e.target.blur();sesBaslat();araclar.forEach(a=>sahne.remove(a.g));araclar=[];
+ oyun=true;hiz=off=yol=don=sarsinti=0;yeni=40;sure=60;$('orta').hidden=true};
+
+function guncelle(dt){
+ sure-=dt;
+ if(tus.gaz)hiz+=(260-hiz)*.32*dt;else hiz-=22*dt;
+ if(tus.fren)hiz-=140*dt;
+ don+=(((tus.sag?1:0)-(tus.sol?1:0))-don)*Math.min(1,dt*7);
+ const viraj=egim(yol+4)-egim(yol-4);
+ off+=don*11*Math.min(1,hiz/110)*dt-viraj*(hiz/100)**2*9*dt;
+ off=Math.max(-9,Math.min(9,off));
+ if(Math.abs(off)>6&&hiz>70){hiz-=120*dt;sarsinti=Math.max(sarsinti,.12)}
+ hiz=Math.max(0,hiz);yol+=hiz/3.6*dt;
+ yeni-=hiz/3.6*dt;
+ if(yeni<0){const renk=[0x2563eb,0xf5b301,0xe5e7eb,0x16a34a,0x7c3aed][Math.random()*5|0];
+  araclar.push({g:araba(renk),d:yol+200,serit:[-4,0,4][Math.random()*3|0]});yeni=30+Math.random()*30}
+ for(const a of araclar){a.d+=90/3.6*dt;
+  if(!a.carpti&&Math.abs(a.d-yol)<4&&Math.abs(a.serit-off)<2){a.carpti=true;hiz*=.3;sarsinti=.6}}
+ araclar=araclar.filter(a=>{const kal=a.d>yol-20&&a.d<yol+320;if(!kal)sahne.remove(a.g);return kal});
+ if(sure<=0){oyun=false;sure=0;const m=Math.round(yol);if(m>rekor){rekor=m;try{localStorage.setItem('yaris-rekor',m)}catch(e){}}
+  $('orta').textContent='Bitti: '+m+' m';$('orta').hidden=false}
+}
+function yerlestir(o,d,yan){o.position.set(merkez(d)-merkez(yol)+yan,0,yol-d);o.rotation.y=-Math.atan(egim(d))}
+function dongu(t){
+ const dt=Math.min(.05,(t-once)/1000||0);once=t;
+ if(oyun)guncelle(dt);
+ const ilk=Math.floor(yol/L)-4;
+ parcalar.forEach((p,i)=>{const n=ilk+i,tek=((n%2)+2)%2;yerlestir(p.g,n*L,0);p.kenar.forEach(k=>k.material=tek?kirmizi:beyaz);p.cizgi.forEach(c=>c.visible=!!tek)});
+ agaclar.forEach(a=>{const d=a.i*7+Math.ceil((yol-20-a.i*7)/280)*280;yerlestir(a.g,d,a.yan)});
+ araclar.forEach(a=>{yerlestir(a.g,a.d,a.serit);a.g.tekerler.forEach(w=>w.rotation.x-=25*dt)});
+ ben.position.set(off,0,0);ben.rotation.set(0,-don*.13-Math.atan(egim(yol)),don*.03*Math.min(1,hiz/100));
+ ben.tekerler.forEach(w=>w.rotation.x-=hiz/3.6/.45*dt);
+ sarsinti=Math.max(0,sarsinti-dt);
+ kamera.position.set(off*.8+(Math.random()-.5)*sarsinti,3.6+(Math.random()-.5)*sarsinti,8.5);
+ kamera.lookAt(off*.6,1.2,-10);
+ kamera.fov=65+hiz/260*12;kamera.updateProjectionMatrix();
+ if(motor){motor.frequency.value=45+(hiz%65)*1.6+hiz*.25;kazanc.gain.value=oyun&&sesli?.05:0}
+ $('hud').textContent=Math.round(hiz)+' km/s\nYol: '+Math.round(yol)+' m\nSüre: '+Math.ceil(sure)+' sn\nEn İyi: '+rekor+' m';
+ ciz.render(sahne,kamera);requestAnimationFrame(dongu);
+}
+requestAnimationFrame(dongu);
+</script>
+</body>
+</html>
