@@ -94,7 +94,7 @@ header{padding:.6rem 1rem}h1{font-size:1.6rem;margin:0}main h2{margin:.6rem 0 .4
 #nasil{margin-top:1.5rem;text-align:center;font-size:.8rem}#nasil summary{text-decoration:underline;font-weight:400}#nasil ol{display:inline-block;text-align:left}
 #ustbar #kayitBtn{margin-left:auto}#ustbar #ustGiris{order:9;margin-left:auto}
 #maclar{gap:2px}
-#maclar .mac{grid-template-columns:4.5rem minmax(7rem,1fr) auto auto;grid-template-areas:"tarih ev orta secim" "tarih dep orta secim" "tarih gol orta secim";gap:.15rem .7rem;padding:.4rem .6rem;border-radius:.2rem;background:#1c2226;color:#fff;border-color:#2f3a40}
+#maclar .mac{grid-template-columns:4.5rem minmax(7rem,1fr) auto auto;grid-template-areas:"tarih ev orta secim" "tarih dep orta secim";gap:.15rem .7rem;padding:.4rem .6rem;border-radius:.2rem;background:#1c2226;color:#fff;border-color:#2f3a40}
 #maclar .tarih{grid-area:tarih;text-align:center}#maclar .takim.ev{grid-area:ev;text-align:left;align-self:end}#maclar .takim.dep{grid-area:dep;text-align:left}
 #maclar .orta{grid-area:orta;flex-direction:column;min-width:0;gap:.2rem}#maclar .orta>strong{display:none}
 #maclar .adimli{flex-direction:row}#maclar .orta input{width:2.6rem;height:2rem;font-size:1.1rem}#maclar .adimbtn{width:1.8rem;height:1.8rem;font-size:1.1rem}
@@ -105,12 +105,12 @@ header{padding:.6rem 1rem}h1{font-size:1.6rem;margin:0}main h2{margin:.6rem 0 .4
 #maclar .secim small{color:#aab7be;font-size:.7rem;margin:0}
 #maclar .secim[aria-pressed=true]{background:#ffcf33;color:#000}#maclar .secim[aria-pressed=true] small{color:#000}
 #maclar .yon{grid-column:1/-1}
-@media(max-width:80rem){#maclar .mac{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tarih tarih" "ev orta" "dep orta" "gol orta" "secim secim"}#maclar .tarih{text-align:left}#maclar .ekstra{flex-wrap:wrap;justify-content:flex-start;margin-top:.3rem}}
+@media(max-width:80rem){#maclar .mac{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tarih tarih" "ev orta" "dep orta" "secim secim"}#maclar .tarih{text-align:left}#maclar .ekstra{flex-wrap:wrap;justify-content:flex-start;margin-top:.3rem}}
 </style>
 </head>
 <body>
 <main>
-<nav id="ustbar" aria-label="Üst menü"><button id="kayitBtn" hidden>Hızlı Kayıt</button><a class="sayfalink" href="puan.html">Puan Durumu</a><a class="sayfalink" href="gol-kralligi.html">Gol Krallığı</a><a class="sayfalink" href="sonuclar.html">Maç Sonuçları</a><a class="sayfalink" href="oranlar.html">Oranlar</a><button id="ustGiris" hidden>Giriş Yap</button><button id="kuponBtn">Kuponlarım</button><button id="cikis" hidden>Çıkış Yap</button><span id="kim"></span></nav>
+<nav id="ustbar" aria-label="Üst menü"><button id="kayitBtn" hidden>Hızlı Kayıt</button><a class="sayfalink" href="puan.html">Puan Durumu</a><a class="sayfalink" href="gol-kralligi.html">Gol Krallığı</a><a class="sayfalink" href="sonuclar.html">Maç Sonuçları</a><button id="ustGiris" hidden>Giriş Yap</button><button id="kuponBtn">Kuponlarım</button><button id="cikis" hidden>Çıkış Yap</button><span id="kim"></span></nav>
 
 <dialog id="kuponPencere"><h2>Kuponlarım</h2><p id="kuponOzet"></p><div id="kuponListe"></div><button id="kuponKapat">Kapat</button></dialog>
 <dialog id="kayitPencere"><h2>Hızlı Kayıt</h2>
@@ -122,7 +122,6 @@ header{padding:.6rem 1rem}h1{font-size:1.6rem;margin:0}main h2{margin:.6rem 0 .4
 <input id="eposta" autocomplete="username" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı">
 <input id="sifre" type="password" autocomplete="current-password" placeholder="Şifre" aria-label="Şifre">
 <p id="girisHata" role="alert"></p><button id="gir">Giriş yap</button><button id="girisKapat">Vazgeç</button></dialog>
-<header><h1>Bu Maç Gol Olmaz</h1>Parasız tahmin oyunu. Tam skor 3-10 puan, diğer tahminler 1’er puan.</header>
 <div id="sag">
 <div id="toplu" class="kart" hidden><strong id="gosterge" role="status"></strong><div id="secilenler"></div><button id="kaydet">Tahminleri kaydet</button></div>
 <aside id="puanlar" class="kart"><h2>Sıralama</h2><ol id="tablo"></ol></aside>
@@ -145,7 +144,7 @@ header{padding:.6rem 1rem}h1{font-size:1.6rem;margin:0}main h2{margin:.6rem 0 .4
 <input id="saat" type="datetime-local" aria-label="Başlama saati"><button id="ekle">Maçı ekle</button></div>
 </section>
 <details id="nasil"><summary>Nasıl oynanır?</summary>
-<ol class="adim"><li>Kullanıcı adı ve şifreyle hızlı kayıt ol.</li><li>Maç başlamadan tahminini yap. Her maç için tek hakkın var.</li><li>Sürpriz puanı: tam skoru seçenlerin yarıdan fazlasıysa 3, %20-50 ise 5, %20’den azsa 10 puan.</li><li>Kim Kazanır?, Alt/Üst 2,5 ve Karşılıklı Gol: her biri 1 puan.</li><li>Arkadaşlarını çağır, sıralamada geç.</li></ol></details>
+<ol class="adim"><li>Kullanıcı adı ve şifreyle hızlı kayıt ol.</li><li>Maç başlamadan tahminini yap. Her maç için tek hakkın var.</li><li>Sürpriz puanı: tam skoru seçenlerin yarıdan fazlasıysa 3, %20-50 ise 5, %20’den azsa 10 puan.</li><li>Kim Kazanır? ve Alt/Üst 2,5: her biri 1 puan.</li><li>Arkadaşlarını çağır, sıralamada geç.</li></ol></details>
 <p style="text-align:center;margin-top:.4rem"><a href="gizlilik.html" style="color:inherit;font-size:.8rem">Gizlilik</a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
@@ -312,9 +311,9 @@ async function yukle(){
     sira.append(...dugmeler);g.append(el('small',ad),sira);return g};
    const o=oranBul(oranlar,m);
    const ms=sec('Kim Kazanır?',[['1','1',o.o1],['X','X',o.ox],['2','2',o.o2]]),au=sec('Alt/Üst 2,5',[['alt','Alt',o.alt],['ust','Üst',o.ust]]),kg=sec('Karşılıklı Gol',[['true','Var'],['false','Yok']]);
-   const ekstra=el('div',null,'ekstra');ekstra.append(ms,au,kg);
+   const ekstra=el('div',null,'ekstra');ekstra.append(ms,au);
    a.oninput=b.oninput=goster;orta.append(adimli(a,b),el('strong',':'),adimli(b,a));
-   const golsatir=el('div',null,'golsatir');golsatir.append(gol);k.append(ekstra,golsatir);
+   const golsatir=el('div',null,'golsatir');golsatir.append(gol);k.append(ekstra);
    [a.value,b.value,ms.value,au.value,kg.value]=taslak[m.id]||['','','','',''];
    secim.push({m,a,b,ms,au,kg,o});
   }else{
