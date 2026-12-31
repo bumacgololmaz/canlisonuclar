@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penaltı Atışı - Bu Maç Gol Olmaz</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1b14;color:#fff;font:16px/1.5 system-ui,sans-serif;text-transform:capitalize;text-align:center}
+main{max-width:52rem;margin:auto;padding:.75rem}a{color:#ffcf33}h1{margin:.2rem 0}
+#sahne{position:relative;aspect-ratio:4/3;border-radius:.5rem;overflow:hidden;background:#000}
+canvas{display:block;touch-action:none;cursor:crosshair}
+#mesaj{position:absolute;left:50%;top:12%;transform:translateX(-50%);white-space:nowrap;background:#000b;color:#ffcf33;font-weight:800;font-size:1.3rem;padding:.3rem 1rem;border-radius:.5rem;pointer-events:none}
+#skor{font-size:1.6rem;letter-spacing:.3rem;margin-top:.4rem}
+button{font:inherit;font-weight:800;background:#ffcf33;border:0;border-radius:.4rem;padding:.7rem 1.5rem;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<p><a href="oyunlar.html">← Oyunlar</a></p>
+<h1>Penaltı Atışı</h1>
+<div id="sahne"><div id="mesaj">Kalede Vurmak İstediğin Yere Dokun</div></div>
+<div id="skor"></div>
+<p id="rekor"></p>
+<button id="yeni">Yeniden Oyna</button>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('mesaj').textContent='Oyun yüklenemedi.';throw 0}
+const sahne=new THREE.Scene();sahne.background=new THREE.Color(0x14243a);
+const kamera=new THREE.PerspectiveCamera(42,4/3,.1,200);kamera.position.set(0,2.6,18);kamera.lookAt(0,1,0);
+let cizici;
+try{cizici=new THREE.WebGLRenderer({antialias:true})}catch(e){$('mesaj').textContent='Cihazın 3D desteklemiyor.';throw e}
+cizici.setPixelRatio(Math.min(devicePixelRatio,1.5));cizici.shadowMap.enabled=true;$('sahne').prepend(cizici.domElement);
+const boyut=()=>{const w=$('sahne').clientWidth;cizici.setSize(w,w*.75)};addEventListener('resize',boyut);boyut();
+sahne.add(new THREE.HemisphereLight(0xffffff,0x224422,.8));
+const isik=new THREE.DirectionalLight(0xffffff,.8);isik.position.set(6,14,10);isik.castShadow=true;
+Object.assign(isik.shadow.camera,{left:-12,right:12,top:14,bottom:-6});isik.shadow.mapSize.set(1024,1024);sahne.add(isik);
+
+const mat=r=>new THREE.MeshPhongMaterial({color:r});
+function ekle(geo,r,x,y,z,ust=sahne,golge=true){const o=new THREE.Mesh(geo,mat(r));o.position.set(x,y,z);o.castShadow=golge;o.receiveShadow=true;ust.add(o);return o}
+const Kutu=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+for(let i=0;i<14;i++)ekle(Kutu(40,.1,2.5),i%2?0x2f8a3e:0x379646,0,-.06,-8+i*2.5,sahne,false);
+for(const [w,d,x,z] of [[40,.12,0,0],[18,.12,0,5.5],[.12,5.5,-9,2.75],[.12,5.5,9,2.75],[.25,.25,0,11]])ekle(Kutu(w,.02,d),0xffffff,x,.005,z,sahne,false);
+for(const x of [-3.66,3.66])ekle(new THREE.CylinderGeometry(.08,.08,2.44,12),0xffffff,x,1.22,0);
+ekle(new THREE.CylinderGeometry(.08,.08,7.48,12),0xffffff,0,2.44,0).rotation.z=Math.PI/2;
+// file
+const n=[],cizgi=(a,b)=>n.push(...a,...b);
+for(let x=-3.66;x<=3.67;x+=.305){cizgi([x,0,-1.8],[x,2.44,-1.8]);cizgi([x,2.44,-1.8],[x,2.44,0])}
+for(let y=0;y<=2.45;y+=.305){cizgi([-3.66,y,-1.8],[3.66,y,-1.8]);for(const x of [-3.66,3.66])cizgi([x,y,-1.8],[x,y,0])}
+const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(n,3));
+sahne.add(new THREE.LineSegments(fg,new THREE.LineBasicMaterial({color:0xcccccc,transparent:true,opacity:.45})));
+// tribun
+const bas=new THREE.SphereGeometry(.22,6,5);
+for(let s=0;s<6;s++){ekle(Kutu(40,.6,1),0x28303c,0,.6+s*.7,-7-s,sahne,false);
+ for(let x=-17;x<17;x+=.65)ekle(bas,[0xe63946,0xf1c40f,0xffffff,0x3498db,0xd9a066][Math.random()*5|0],x+Math.random()*.2,1.15+s*.7,-7-s,sahne,false)}
+// kaleci (merkezi govdesi)
+const kaleci=new THREE.Group();sahne.add(kaleci);
+const silindir=(r,h)=>new THREE.CylinderGeometry(r,r,h,10);
+ekle(Kutu(.62,.72,.32),0xffa000,0,.18,0,kaleci);
+ekle(new THREE.SphereGeometry(.19,16,12),0xe0ac7e,0,.77,0,kaleci);
+ekle(new THREE.SphereGeometry(.2,16,8,0,7,0,1.3),0x2b1b10,0,.8,0,kaleci);
+ekle(Kutu(.6,.28,.34),0x111111,0,-.3,0,kaleci);
+for(const y of [-1,1]){
+ ekle(silindir(.11,.7),0xe0ac7e,y*.19,-.68,0,kaleci).rotation.z=y*.1;
+ ekle(Kutu(.22,.13,.36),0x111111,y*.23,-1.02,.06,kaleci);
+ ekle(silindir(.09,.72),0xffa000,y*.55,.52,0,kaleci).rotation.z=-y*.85;
+ ekle(new THREE.SphereGeometry(.15,12,10),0x22dd55,y*.83,.77,0,kaleci);
+}
+const top=ekle(new THREE.IcosahedronGeometry(.17,1),0xffffff,0,.17,11);
+top.material.flatShading=true;
+const leke=new THREE.IcosahedronGeometry(.055,0);
+for(const p of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])ekle(leke,0x111111,p[0]*.14,p[1]*.14,p[2]*.14,top);
+
+let atislar=[],ucus=null,rekor=0,once=0;
+try{rekor=+localStorage.getItem('penalti3d-rekor')||0}catch(e){}
+function yaz(){$('skor').textContent=Array.from({length:5},(_,i)=>atislar[i]===undefined?'⚪':atislar[i]?'✅':'❌').join('');$('rekor').textContent='en iyin: '+rekor+' / 5'}
+function hazirla(){ucus=null;top.position.set(0,.17,11);kaleci.position.set(0,1.1,.25);kaleci.rotation.z=0;yaz();
+ if(atislar.length<5)$('mesaj').textContent='Vurmak İstediğin Yere Dokun'}
+const isin=new THREE.Raycaster(),duzlem=new THREE.Plane(new THREE.Vector3(0,0,1),0);
+cizici.domElement.onpointerdown=e=>{
+ if(ucus||atislar.length>=5)return;
+ const r=cizici.domElement.getBoundingClientRect();
+ isin.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},kamera);
+ const h=isin.ray.intersectPlane(duzlem,new THREE.Vector3());if(!h)return;
+ // koselere vurmak daha riskli
+ const sapma=.12+Math.abs(h.x)/3.66*.22+Math.max(0,h.y-1.4)*.25;
+ h.x+=(Math.random()-.5)*2*sapma;h.y=Math.max(.17,h.y+(Math.random()-.5)*2*sapma);
+ const oku=Math.random()<.45;
+ const kx=oku?h.x+(Math.random()-.5)*1.8:(Math.random()-.5)*6,ky=oku?h.y:Math.random()*2;
+ const x=Math.max(-2.8,Math.min(2.8,kx));
+ const y=Math.max(.45,Math.min(1.7,ky));
+ ucus={t:0,h,x,y,aci:-Math.max(-1,Math.min(1,x/2))*1.3,sonuc:null};
+ $('mesaj').textContent='...';
+};
+function karar(){
+ const {h}=ucus,a=kaleci.rotation.z;
+ const disari=Math.abs(h.x)>3.75||h.y>2.53;
+ const direk=!disari&&(Math.abs(h.x)>3.49||h.y>2.27);
+ // topun kaleci govdesine uzakligi
+ const dx=h.x-kaleci.position.x,dy=h.y-kaleci.position.y,ux=-Math.sin(a),uy=Math.cos(a);
+ const k=Math.max(-.9,Math.min(1,dx*ux+dy*uy));
+ const kurtar=!disari&&Math.hypot(dx-ux*k,dy-uy*k)<.62;
+ const sonuc=kurtar?'kurtardi':disari?'aut':direk&&Math.random()<.5?'direk':'gol';
+ atislar.push(sonuc==='gol');ucus.sonuc=sonuc;
+ const toplam=atislar.filter(Boolean).length;
+ $('mesaj').textContent={gol:'GOOOL!',kurtardi:'Kaleci Kurtardı!',aut:'Dışarı!',direk:'Direk!'}[sonuc];
+ if(atislar.length===5){if(toplam>rekor){rekor=toplam;try{localStorage.setItem('penalti3d-rekor',rekor)}catch(e){}}$('mesaj').textContent+=' Sonuç: '+toplam+' / 5'}
+ yaz();
+}
+$('yeni').onclick=()=>{atislar=[];hazirla()};
+function dongu(z){
+ const dt=Math.min(.05,(z-once)/1000||0);once=z;
+ if(ucus){
+  ucus.t+=dt;const u=ucus,p=Math.min(1,u.t/.6),q=Math.min(1,u.t/.55),y=1-(1-q)*(1-q);
+  kaleci.position.x=u.x*y;kaleci.position.y=1.1+(u.y-1.1)*y;kaleci.rotation.z=u.aci*y;
+  if(!u.sonuc){
+   top.position.set(u.h.x*p,.17+(u.h.y-.17)*p+Math.sin(Math.PI*p)*.35,11*(1-p)+(p===1?0:0));
+   top.rotation.x-=20*dt;
+   if(p===1)karar();
+  }else{
+   const s=u.sonuc,hedefZ=s==='gol'?-1.6:s==='aut'?-4:3;
+   top.position.z+=(hedefZ-top.position.z)*Math.min(1,dt*5);
+   top.position.y=Math.max(.17,top.position.y-dt*(s==='aut'?.3:2.2));
+   if(u.t>2.3&&atislar.length<5)hazirla();
+  }
+ }
+ cizici.render(sahne,kamera);requestAnimationFrame(dongu);
+}
+hazirla();requestAnimationFrame(dongu);
+</script>
+</body>
+</html>
