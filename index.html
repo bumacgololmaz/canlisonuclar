@@ -167,7 +167,7 @@ th,td{border-color:#2d6a75!important}
 <input id="sifre" type="password" autocomplete="current-password" placeholder="Şifre" aria-label="Şifre">
 <p id="girisHata" role="alert"></p><button id="gir">Giriş yap</button><button id="girisKapat">Vazgeç</button></dialog>
 <div id="sag">
-<div id="toplu" class="kart" hidden><strong id="gosterge" role="status"></strong><div id="secilenler"></div><button id="kaydet">Tahminleri kaydet</button></div>
+<div id="toplu" class="kart" hidden><strong id="gosterge" role="status"></strong><div id="secilenler"></div><input id="tutar" type="number" min="1" step="1" inputmode="decimal" placeholder="Kupon tutarı" aria-label="Kupon tutarı" hidden><div id="kazanc" hidden></div><button id="kaydet">Kupon Yap!</button></div>
 <aside id="puanlar" class="kart"><h2>Sıralama</h2><ol id="tablo"></ol></aside>
 </div>
 <p id="mesaj" role="status"></p>
@@ -180,205 +180,171 @@ th,td{border-color:#2d6a75!important}
 <div id="sayfalar" hidden><button id="onceki">‹ Önceki</button><strong id="sayfano"></strong><button id="sonraki">Sonraki ›</button></div></div></div>
 <dialog id="tebrik"><h2>Tebrikler! 🎉</h2><div id="tebrikler"></div><button id="tamam" disabled></button></dialog>
 <dialog id="silme"><h2>Maç silinsin mi?</h2><p id="silinecek"></p><button id="silOnayla">Evet, sil</button><button id="silVazgec">Vazgeç</button></dialog>
-<dialog id="onay"><h2>Onaylıyor musun?</h2><div id="ozet"></div><p>Her maç için tek hakkın var, sonradan değiştiremezsin.</p><button id="onayla" disabled></button><button id="vazgec">Vazgeç</button></dialog>
+<dialog id="onay"><h2>Onaylıyor musun?</h2><div id="ozet"></div><p>Onaylanan kupon değiştirilemez.</p><button id="onayla" disabled></button><button id="vazgec">Vazgeç</button></dialog>
 
 <section id="yonetim" hidden>
+<h2>Bakiye ekle</h2>
+<div class="kart"><input id="bAd" placeholder="Üye adı"><input id="bMiktar" type="number" placeholder="Miktar (düşmek için eksi yaz)"><button id="bakiyeEkle">Bakiyeyi ekle</button></div>
 <h2>Maç ekle</h2>
 <div class="kart"><input id="ev" placeholder="Ev sahibi"><input id="dep" placeholder="Deplasman">
 <input id="saat" type="datetime-local" aria-label="Başlama saati"><button id="ekle">Maçı ekle</button></div>
 </section>
 <details id="nasil"><summary>Nasıl oynanır?</summary>
-<ol class="adim"><li>Kullanıcı adı ve şifreyle hızlı kayıt ol.</li><li>Maç başlamadan tahminini yap. Her maç için tek hakkın var.</li><li>Sürpriz puanı: tam skoru seçenlerin yarıdan fazlasıysa 3, %20-50 ise 5, %20’den azsa 10 puan.</li><li>Kim Kazanır? ve Alt/Üst 2,5: her biri 1 puan.</li><li>Arkadaşlarını çağır, sıralamada geç.</li></ol></details>
+<ol class="adim"><li>Kullanıcı adı ve şifreyle hızlı kayıt ol.</li><li>Yönetici hesabına sanal bakiye ekler. Gerçek para yatırılmaz ve çekilmez.</li><li>Maç başlamadan oranlardan seçim yap, kupon tutarını yaz.</li><li>Kuponundaki bütün seçimler tutarsa tutar × toplam oran bakiyene eklenir.</li></ol></details>
 <p style="text-align:center;margin-top:.4rem"><a href="gizlilik.html" style="color:inherit;font-size:.8rem">Gizlilik</a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
 const URL_ADRESI='https://oevntoxvrvnzhpmxcxwi.supabase.co';
 const ANAHTAR='sb_publishable_lt_LJb7eJJ7sbq0cZtYjMA_J_q-8BIy';
-
 const $=id=>document.getElementById(id);
 const el=(t,m,c)=>{const e=document.createElement(t);if(m!=null)e.textContent=m;if(c)e.className=c;return e};
 const mesaj=m=>$('mesaj').textContent=m||'';
-let db,ben=null,profil=null;
+const mesajGoster=m=>{mesaj(m);$('mesaj').scrollIntoView({block:'center'})};
+const para=v=>(+v).toLocaleString('tr-TR',{maximumFractionDigits:2});
+const SEC={ms:{'1':'o1',X:'ox','2':'o2'},au:{alt:'oalt',ust:'oust'}};
+const ADI={ms:{'1':'Kim Kazanır: 1',X:'Kim Kazanır: X','2':'Kim Kazanır: 2'},au:{alt:'2,5 Alt',ust:'2,5 Üst'}};
+const kupon={};
+let db,ben=null,profil=null,sekme='Şampiyonlar Ligi',sayfa=0,silId,sayac,tsayac,gorulecek=[];
 
-function sayi(etiket,deger){const i=el('input');i.type='number';i.min=0;i.max=30;i.placeholder=etiket;i.setAttribute('aria-label',etiket+' golü');i.value=deger??'';return i}
-
-function adimli(kutu,diger){
- kutu.inputMode='numeric';kutu.onfocus=()=>kutu.select();
- const d=el('div',null,'adimli'),dugme=(yazi,fark,ad)=>{
-  const b=el('button',yazi,'adimbtn');b.setAttribute('aria-label',kutu.getAttribute('aria-label')+' '+ad);
-  b.onclick=()=>{kutu.value=Math.min(30,Math.max(0,(+kutu.value||0)+fark));if(diger.value==='')diger.value=0;goster()};
-  return b};
- d.append(dugme('−',-1,'azalt'),kutu,dugme('+',1,'artır'));return d;
-}
-function form(m,deger,yazi,kaydet){
- const d=el('div'),s=el('div',null,'skor'),a=sayi(m.ev,deger?.ev_gol),b=sayi(m.dep,deger?.dep_gol),btn=el('button',yazi);
- s.append(a,b);d.append(s,btn);
- btn.onclick=async()=>{
-  if(a.value===''||b.value==='')return mesaj('İki skoru da yaz.');
-  const {error}=await kaydet({ev_gol:+a.value,dep_gol:+b.value});
-  if(error)return mesaj('Kaydedilemedi: '+error.message);
-  await yukle();mesaj('Kaydedildi.');
- };
- return d;
-}
-
-let secim=[],bekleyen=[],sayac,sekme='Şampiyonlar Ligi';
-const skorlu=x=>x.a.value!==''&&x.b.value!=='';
-const dolu=()=>secim.filter(x=>skorlu(x)||x.ms.value||x.au.value||x.kg.value);
-const enfazla=x=>(skorlu(x)?10:0)+[x.ms,x.au,x.kg].filter(y=>y.value).length;
-const veri=x=>({ev_gol:skorlu(x)?+x.a.value:null,dep_gol:skorlu(x)?+x.b.value:null,ms:x.ms.value||null,au:x.au.value||null,kg:x.kg.value?x.kg.value==='true':null});
-function yazi(t){return [t.ev_gol!=null&&`skor ${t.ev_gol}-${t.dep_gol}`,t.ms&&`kazanan ${t.ms}`,t.au&&(t.au==='alt'?'2,5 Alt':'2,5 Üst'),t.kg!=null&&(t.kg?'Karşılıklı Gol Olur':'Karşılıklı Gol Olmaz')].filter(Boolean).join(', ')}
-function goster(){
- secim.forEach(x=>taslak[x.m.id]=[x.a.value,x.b.value,x.ms.value,x.au.value,x.kg.value]);
- const liste=dolu(),n=liste.length,puan=liste.reduce((t,x)=>t+enfazla(x),0);
- $('gosterge').textContent=n?`Kuponun: ${n} maç, en fazla +${puan} puan`:'Kuponun boş: tahminini yap, puanları topla!';
- $('secilenler').replaceChildren(...liste.map(x=>{
-  const d=el('div',null,'kalem'),yazilar=el('div'),sil=el('button','✕','cikar');
-  yazilar.append(el('strong',`${x.m.ev} - ${x.m.dep}`),el('div',yazi(veri(x))));
-  const or=[x.ms.value&&x.o[{'1':'o1','X':'ox','2':'o2'}[x.ms.value]],x.au.value&&x.o[x.au.value]].filter(Boolean);
-  if(or.length)yazilar.append(el('small','oran: '+or.map(v=>(+v).toFixed(2)).join(' · ')));
-  sil.setAttribute('aria-label','Kupondan çıkar');
-  sil.onclick=()=>{x.a.value=x.b.value=x.ms.value=x.au.value=x.kg.value='';goster()};
-  d.append(yazilar,sil);return d;
- }));
- $('kaydet').textContent=n?`🔥 Kaydet, +${puan} puanı kovala`:'Tahminleri kaydet';
- $('kaydet').disabled=!n;
-}
-const gecerli=v=>Number.isInteger(+v)&&+v>=0&&+v<=30;
-function onayAc(){
- if(!ben){
-  $('girisHata').textContent='Tahminlerini kaydetmek için giriş yapmanız gerekmektedir. Üye değilsen Vazgeç deyip üstteki Hızlı Kayıt sekmesini kullan.';
-  return $('girisPencere').showModal();
- }
- if(secim.some(x=>(x.a.value==='')!==(x.b.value==='')))return mesajGoster('Yarım kalan tahmin var: iki skoru da yaz.');
- const liste=dolu();
- if(liste.some(x=>skorlu(x)&&(!gecerli(x.a.value)||!gecerli(x.b.value))))return mesajGoster('Skorlar 0 ile 30 arasında tam sayı olmalı.');
- bekleyen=liste.map(x=>({user_id:ben.id,match_id:x.m.id,...veri(x)}));
- $('ozet').replaceChildren(...liste.map(x=>el('p',`${x.m.ev} - ${x.m.dep}: ${yazi(veri(x))} (en fazla +${enfazla(x)})`)),el('strong',`En fazla toplam: ${liste.reduce((t,x)=>t+enfazla(x),0)} puan`));
- const btn=$('onayla');let kalan=3;btn.disabled=true;btn.textContent=`Onayla (${kalan})`;
- clearInterval(sayac);
- sayac=setInterval(()=>{kalan--;btn.textContent=kalan?`Onayla (${kalan})`:'Evet, onaylıyorum';if(!kalan){btn.disabled=false;clearInterval(sayac)}},1000);
- $('onay').showModal();
-}
-function mesajGoster(m){mesaj(m);$('mesaj').scrollIntoView({block:'center'})}
-async function onayla(){
- $('onayla').disabled=true;
- const {error}=await db.from('predictions').insert(bekleyen);
- $('onay').close();
- await yukle();
- mesajGoster(error?'Hiçbir tahmin kaydedilmedi. Bir maç başlamış veya daha önce tahmin girilmiş olabilir. Tekrar dene.':'Tahminlerin kaydedildi.');
-}
-
-let silId,gorulecek=[],tsayac;
-const anahtar=()=>'tebrik-'+ben.id;
-function gorulen(){try{return JSON.parse(localStorage.getItem(anahtar()))||[]}catch(e){return []}}
-async function tebrikBak(){
- if(!ben||document.querySelector('dialog[open]'))return;
- const {data}=await db.rpc('benim_puanlarim');
- const eski=gorulen();
- const yeni=(data||[]).filter(t=>!eski.includes(t.match_id));
- if(!yeni.length||document.querySelector('dialog[open]'))return;
- gorulecek=yeni.map(t=>t.match_id);
- $('tebrikler').replaceChildren(...yeni.map(t=>el('p',`${t.ev} ${t.ev_gol} - ${t.dep_gol} ${t.dep}: +${t.puan} puan kazandın!`)));
- const btn=$('tamam');let kalan=3;btn.disabled=true;btn.textContent=`Harika! (${kalan})`;
- clearInterval(tsayac);
- tsayac=setInterval(()=>{kalan--;btn.textContent=kalan?`Harika! (${kalan})`:'Harika!';if(!kalan){btn.disabled=false;clearInterval(tsayac)}},1000);
- $('tebrik').showModal();
-}
-async function ligleriYukle(){
- const {data,error}=await db.from('ligler').select('ad').order('sira');
- if(error)return mesaj('Ligler yüklenemedi: '+error.message);
- const dugmeler=data.map(l=>{const b=el('button',l.ad,'sekme');b.setAttribute('aria-pressed',l.ad===sekme);
-  b.onclick=()=>{sekme=l.ad;dugmeler.forEach(x=>x.setAttribute('aria-pressed',x===b));mesaj('');yukle()};return b});
- $('ligler').replaceChildren(...dugmeler);
-}
-let sayfa=0;
 function sayfala(){
- const liste=[...$('maclar').querySelectorAll('.mac')],boy=Math.max(5,Math.floor((innerHeight-250)/130)),son=Math.max(1,Math.ceil(liste.length/boy));
+ const liste=[...$('maclar').querySelectorAll('.mac')],boy=Math.max(5,Math.floor((innerHeight-250)/90)),son=Math.max(1,Math.ceil(liste.length/boy));
  sayfa=Math.min(Math.max(sayfa,0),son-1);
  liste.forEach((k,i)=>k.hidden=Math.floor(i/boy)!==sayfa);
  $('sayfalar').hidden=son<2;$('sayfano').textContent=`${sayfa+1} / ${son}`;
  $('onceki').disabled=!sayfa;$('sonraki').disabled=sayfa===son-1;
 }
-let kuponSayac;
-async function kuponYukle(){
- const {data,error}=await db.rpc('kuponlarim');
+
+// kupon kutusu
+const toplamOran=()=>Math.round(Object.values(kupon).reduce((t,k)=>t*k.oran,1)*100)/100;
+function goster(){
+ const liste=Object.entries(kupon),n=liste.length,tutar=+$('tutar').value;
+ $('gosterge').textContent=n?`${n} maç · toplam oran ${toplamOran().toFixed(2)}`:'Kuponun Boş';
+ $('secilenler').replaceChildren(...liste.map(([id,k])=>{
+  const d=el('div',null,'kalem'),y=el('div'),sil=el('button','✕','cikar');
+  y.append(el('strong',k.mac),el('div',`${ADI[k.tip][k.secim]} @ ${k.oran.toFixed(2)}`));
+  sil.setAttribute('aria-label','Kupondan çıkar');sil.onclick=()=>{delete kupon[id];goster()};
+  d.append(y,sil);return d;
+ }));
+ $('tutar').hidden=$('kazanc').hidden=!n;
+ $('kazanc').textContent=tutar>0?`Olası kazanç: ${para(tutar*toplamOran())}`:'Tutar yaz';
+ $('kaydet').disabled=!n;$('kaydet').textContent='Kupon Yap!';
+ document.querySelectorAll('.secim').forEach(b=>{const k=kupon[b.dataset.mac];b.setAttribute('aria-pressed',!!k&&k.tip===b.dataset.tip&&k.secim===b.dataset.v)});
+}
+function secenek(m,tip,baslik,liste){
+ const g=el('div',null,'grup'),sira=el('div',null,'secenekler');
+ for(const [v,yazi] of liste){
+  const oran=+m[SEC[tip][v]]||0,b=el('button',null,'secim');
+  b.append(el('small',yazi),el('b',oran?oran.toFixed(2):'-'));
+  Object.assign(b.dataset,{mac:m.id,tip,v});b.disabled=!oran;
+  b.onclick=()=>{const k=kupon[m.id];
+   if(k&&k.tip===tip&&k.secim===v)delete kupon[m.id];
+   else kupon[m.id]={tip,secim:v,oran,mac:`${m.ev} - ${m.dep}`};
+   goster()};
+  sira.append(b);
+ }
+ g.append(el('small',baslik),sira);return g;
+}
+function onayAc(){
+ if(!ben){$('girisHata').textContent='Kupon yapmak için giriş yapmanız gerekmektedir.';return $('girisPencere').showModal()}
+ const tutar=+$('tutar').value;
+ if(!(tutar>=1))return mesajGoster('Kupon tutarını yaz (en az 1).');
+ if(!profil||tutar>+profil.bakiye)return mesajGoster('Bakiyen yetersiz.');
+ $('ozet').replaceChildren(...Object.values(kupon).map(k=>el('p',`${k.mac}: ${ADI[k.tip][k.secim]} @ ${k.oran.toFixed(2)}`)),
+  el('strong',`Tutar ${para(tutar)} · oran ${toplamOran().toFixed(2)} · olası kazanç ${para(tutar*toplamOran())}`));
+ const b=$('onayla');let kalan=3;b.disabled=true;b.textContent=`Onayla (${kalan})`;clearInterval(sayac);
+ sayac=setInterval(()=>{kalan--;b.textContent=kalan?`Onayla (${kalan})`:'Evet, onaylıyorum';if(!kalan){b.disabled=false;clearInterval(sayac)}},1000);
+ $('onay').showModal();
+}
+async function onayla(){
+ $('onayla').disabled=true;
+ const secimler=Object.entries(kupon).map(([id,k])=>({match_id:+id,tip:k.tip,secim:k.secim,oran:k.oran}));
+ const {error}=await db.rpc('kupon_yap',{p_tutar:+$('tutar').value,p_secimler:secimler});
+ $('onay').close();
+ if(!error){Object.keys(kupon).forEach(k=>delete kupon[k]);$('tutar').value=''}
+ await yukle();
+ mesajGoster(error?'Kupon yapılamadı: '+error.message:'Kuponun yapıldı. Bol şans!');
+}
+
+const kuponGetir=()=>db.from('kuponlar').select('*,kupon_secimleri(*,matches(ev,dep,ev_gol,dep_gol,baslar,lig))').eq('user_id',ben.id).order('id',{ascending:false}).limit(50);
+async function kuponlarim(){
+ const {data,error}=await kuponGetir();
  if(error)return $('kuponOzet').textContent='Kuponlar yüklenemedi: '+error.message;
- $('kuponOzet').textContent=data.length?`Toplam kazandığın: ${data.reduce((t,k)=>t+(k.puan||0),0)} puan`:'Henüz kuponun yok.';
+ $('kuponOzet').textContent=data.length?`Bakiyen: ${para(profil?.bakiye||0)}`:'Henüz kuponun yok.';
  $('kuponListe').replaceChildren(...data.map(k=>{
-  const bitti=k.sonuc_ev!=null,basladi=new Date(k.baslar)<=new Date(),d=el('div',null,'kart'+(k.puan>0?' kazandi':''));
-  d.append(el('small',`${k.lig} · ${new Date(k.baslar).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'})}`),el('div',`${k.ev} - ${k.dep}`,'takim'));
-  d.append(el('div',bitti?`Maç sonucu: ${k.sonuc_ev}-${k.sonuc_dep}`:basladi?`Devam ediyor. Son bilinen skor: ${k.canli||'henüz gelmedi'}`:'Henüz başlamadı'));
-  const g=k.sonuc_ev,h=k.sonuc_dep,satirlar=[];
-  let ekstra=0;
-  const ekle=(ad,tuttu)=>{if(bitti&&tuttu)ekstra++;satirlar.push(`${bitti?(tuttu?'✅':'❌'):'⏳'} ${ad}${bitti&&tuttu?' +1':''}`)};
-  if(k.ms)ekle(`Kim Kazanır?: ${k.ms}`,k.ms===(g>h?'1':g<h?'2':'X'));
-  if(k.au)ekle(k.au==='alt'?'2,5 Alt':'2,5 Üst',k.au===(g+h>2?'ust':'alt'));
-  if(k.kg!=null)ekle(k.kg?'Karşılıklı Gol Olur':'Karşılıklı Gol Olmaz',k.kg===(g>0&&h>0));
-  if(k.ev_gol!=null){const tuttu=bitti&&k.ev_gol===g&&k.dep_gol===h;satirlar.unshift(`${bitti?(tuttu?'✅':'❌'):'⏳'} Skor ${k.ev_gol}-${k.dep_gol}${tuttu?' +'+(k.puan-ekstra):''}`)}
-  d.append(...satirlar.map(x=>el('div',x)));
-  if(bitti)d.append(el('strong',`Bu maçtan: ${k.puan||0} puan`));
+  const d=el('div',null,'kart'+(k.durum==='kazandi'?' kazandi':''));
+  const durum={bekliyor:'⏳ Bekliyor',kazandi:'✅ Kazandı',kaybetti:'❌ Kaybetti',iptal:'↩ İptal, iade edildi'}[k.durum];
+  d.append(el('strong',`${durum} · ${new Date(k.olusturma).toLocaleDateString('tr-TR')}`));
+  for(const c of k.kupon_secimleri){const m=c.matches;
+   d.append(el('div',`${m.ev} - ${m.dep}: ${ADI[c.tip][c.secim]} @ ${(+c.oran).toFixed(2)}${m.ev_gol!=null?` (sonuç ${m.ev_gol}-${m.dep_gol})`:''}`))}
+  d.append(el('div',`Tutar ${para(k.tutar)} · oran ${(+k.toplam_oran).toFixed(2)} · ${k.durum==='kazandi'?'kazanç':'olası kazanç'} ${para(k.tutar*k.toplam_oran)}`));
   return d;
  }));
 }
-const taslak={};
-const ORAN_LIG={'Şampiyonlar Ligi':'soccer_uefa_champs_league','Süper Lig':'soccer_turkey_super_league','Premier Lig':'soccer_epl','La Liga':'soccer_spain_la_liga','Serie A':'soccer_italy_serie_a','Bundesliga':'soccer_germany_bundesliga','Ligue 1':'soccer_france_ligue_one'};
-// iki kaynaktaki takim adlari farkli yazilabiliyor, sadelestirip karsilastiriyoruz
-const sade=x=>x.replace(/ı/g,'i').replace(/İ/g,'I').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w&&!['fc','fk','sk','cf','afc','ac','as','club','bb','sc'].includes(w));
-const ayni=(x,y)=>{let a=sade(x),b=sade(y);if(a.length>b.length)[a,b]=[b,a];return a.length>0&&a.every(w=>b.some(z=>z===w||(w.length>3&&z.startsWith(w))||(z.length>3&&w.startsWith(z))))};
-const oranBul=(liste,m)=>liste.find(o=>Math.abs(new Date(o.tarih)-new Date(m.baslar))<10*864e5&&ayni(o.ev,m.ev)&&ayni(o.dep,m.dep))||{};
+const anahtar=()=>'tebrik-kupon-'+ben.id;
+function gorulen(){try{return JSON.parse(localStorage.getItem(anahtar()))||[]}catch(e){return []}}
+async function tebrikBak(){
+ if(!ben||document.querySelector('dialog[open]'))return;
+ const {data}=await kuponGetir(),eski=gorulen();
+ const yeni=(data||[]).filter(k=>k.durum==='kazandi'&&!eski.includes(k.id));
+ if(!yeni.length||document.querySelector('dialog[open]'))return;
+ gorulecek=yeni.map(k=>k.id);
+ $('tebrikler').replaceChildren(...yeni.map(k=>el('p',`Kuponun tuttu: +${para(k.tutar*k.toplam_oran)} bakiye!`)));
+ const b=$('tamam');let kalan=3;b.disabled=true;b.textContent=`Harika! (${kalan})`;clearInterval(tsayac);
+ tsayac=setInterval(()=>{kalan--;b.textContent=kalan?`Harika! (${kalan})`:'Harika!';if(!kalan){b.disabled=false;clearInterval(tsayac)}},1000);
+ $('tebrik').showModal();
+}
+
+async function ligleriYukle(){
+ const {data,error}=await db.from('ligler').select('ad').order('sira');
+ if(error)return mesaj('Ligler yüklenemedi: '+error.message);
+ const dugmeler=data.map(l=>{const b=el('button',l.ad,'sekme');b.setAttribute('aria-pressed',l.ad===sekme);
+  b.onclick=()=>{sekme=l.ad;sayfa=0;dugmeler.forEach(x=>x.setAttribute('aria-pressed',x===b));mesaj('');yukle()};return b});
+ $('ligler').replaceChildren(...dugmeler);
+}
+function skorFormu(m,basladi){
+ const s=el('div',null,'skor'),[a,b]=[m.ev_gol,m.dep_gol].map((v,i)=>{const x=el('input');x.type='number';x.min=0;x.max=30;x.value=v??'';x.setAttribute('aria-label',(i?m.dep:m.ev)+' golü');return x});
+ const btn=el('button','Maçı sonuçlandır');s.append(a,b);
+ btn.onclick=async()=>{
+  if(a.value===''||b.value==='')return mesajGoster('İki skoru da yaz.');
+  const sonuc={ev_gol:+a.value,dep_gol:+b.value};
+  const {error}=await db.from('matches').update(basladi?sonuc:{...sonuc,baslar:new Date().toISOString()}).eq('id',m.id);
+  if(error)return mesajGoster('Kaydedilemedi: '+error.message);
+  await yukle();mesaj('Sonuç kaydedildi.');
+ };
+ const d=el('div');d.append(s,btn);return d;
+}
 async function yukle(){
  const {data:{session}}=await db.auth.getSession();ben=session?.user||null;profil=null;
- if(ben)profil=(await db.from('profiles').select('ad,admin').eq('id',ben.id).maybeSingle()).data;
- $('ustGiris').hidden=$('kayitBtn').hidden=!!ben;$('kim').textContent=profil?.ad||'';$('adbol').hidden=!ben||!!profil;$('cikis').hidden=!ben;$('yonetim').hidden=!profil?.admin;
+ if(ben)profil=(await db.from('profiles').select('ad,admin,bakiye').eq('id',ben.id).maybeSingle()).data;
+ $('ustGiris').hidden=$('kayitBtn').hidden=!!ben;$('cikis').hidden=!ben;
+ $('kim').textContent=profil?`${profil.ad} · Bakiye: ${para(profil.bakiye)}`:'';
+ $('adbol').hidden=!ben||!!profil;$('yonetim').hidden=!profil?.admin;
  const {data:maclar,error}=await db.from('matches').select('*').eq('lig',sekme).order('baslar',{ascending:false}).limit(100);
  if(error)return mesaj('Maçlar yüklenemedi: '+error.message);
- const benim=ben?(await db.from('predictions').select('*').eq('user_id',ben.id)).data||[]:[];
- const simdi=Date.now(),uzaklik=m=>new Date(m.baslar)-simdi;
- // once yaklasan maclar (en yakin ustte), sonra gecmis maclar (en yeni ustte)
- maclar.sort((x,y)=>{const a=uzaklik(x),b=uzaklik(y);return (a<=0)-(b<=0)||Math.abs(a)-Math.abs(b)});
- const oranlar=ORAN_LIG[sekme]?(await db.from('spor_veri').select('veri').eq('tur','odds').eq('lig',ORAN_LIG[sekme]).maybeSingle()).data?.veri||[]:[];
- secim=[];
+ const simdi=Date.now(),u=m=>new Date(m.baslar)-simdi;
+ maclar.sort((x,y)=>(u(x)<=0)-(u(y)<=0)||Math.abs(u(x))-Math.abs(u(y)));
  $('maclar').lang=sekme==='Süper Lig'?'tr':'en';
  $('maclar').replaceChildren(...maclar.map(m=>{
-  const k=el('div',null,'kart mac'),t=benim.find(x=>x.match_id===m.id),basladi=new Date(m.baslar)<=new Date(),orta=el('div',null,'orta'),ek=el('div',null,'ek');
-  k.append(el('div',new Date(m.baslar).toLocaleString('tr-TR',{day:'numeric',month:'short',weekday:'short',hour:'2-digit',minute:'2-digit'}),'tarih'),el('div',m.ev,'takim ev'),orta,el('div',m.dep,'takim dep'),ek);
-  if((!ben||profil)&&!basladi&&!t&&m.ev_gol==null){
-   const a=sayi(m.ev),b=sayi(m.dep),gol=el('button','Bu Maç Gol Olmaz','golbtn');
-   a.placeholder=b.placeholder='-';
-   gol.onclick=()=>{a.value=b.value=0;goster()};
-   const sec=(ad,liste)=>{
-    const g=el('div',null,'grup'),sira=el('div',null,'secenekler');let deger='';
-    const dugmeler=liste.map(([v,y,oran])=>{const d=el('button',null,'secim');d.append(el('small',y),el('b',oran?(+oran).toFixed(2):'-'));d.dataset.oran=oran||'';d.dataset.v=v;d.setAttribute('aria-pressed','false');d.onclick=()=>{g.value=deger===v?'':v;goster()};return d});
-    Object.defineProperty(g,'value',{get:()=>deger,set:v=>{deger=v;dugmeler.forEach(d=>d.setAttribute('aria-pressed',d.dataset.v===v))}});
-    sira.append(...dugmeler);g.append(el('small',ad),sira);return g};
-   const o=oranBul(oranlar,m);
-   const ms=sec('Kim Kazanır?',[['1','1',o.o1],['X','X',o.ox],['2','2',o.o2]]),au=sec('Alt/Üst 2,5',[['alt','Alt',o.alt],['ust','Üst',o.ust]]),kg=sec('Karşılıklı Gol',[['true','Var'],['false','Yok']]);
-   const ekstra=el('div',null,'ekstra');ekstra.append(ms,au);
-   a.oninput=b.oninput=goster;a.inputMode=b.inputMode='numeric';a.onfocus=()=>a.select();b.onfocus=()=>b.select();
-   orta.append(a,el('strong',':'),b);
-   const golsatir=el('div',null,'golsatir');golsatir.append(gol);k.append(ekstra);
-   [a.value,b.value,ms.value,au.value,kg.value]=taslak[m.id]||['','','','',''];
-   secim.push({m,a,b,ms,au,kg,o});
-  }else{
-   orta.append(el('span',m.ev_gol!=null?`${m.ev_gol} - ${m.dep_gol}`:t&&t.ev_gol!=null?`${t.ev_gol} - ${t.dep_gol}`:'vs','skorbuyuk'));
-   ek.textContent=t?`${m.ev_gol!=null?'Tahminin':'✅ Tahminin'}: ${yazi(t)}`:m.ev_gol!=null?'Maç bitti':basladi?'Tahmin kapandı':'';
-  }
+  const k=el('div',null,'kart mac'),basladi=u(m)<=0,orta=el('div',null,'orta');
+  orta.append(el('span',m.ev_gol!=null?`${m.ev_gol} - ${m.dep_gol}`:'-','skorbuyuk'));
+  k.append(el('div',new Date(m.baslar).toLocaleString('tr-TR',{day:'numeric',month:'short',weekday:'short',hour:'2-digit',minute:'2-digit'}),'tarih'),el('div',m.ev,'takim ev'),orta,el('div',m.dep,'takim dep'));
+  if(!basladi&&m.ev_gol==null){
+   const e=el('div',null,'ekstra');
+   e.append(secenek(m,'ms','Kim Kazanır?',[['1','1'],['X','X'],['2','2']]),secenek(m,'au','Alt/Üst 2,5',[['alt','Alt'],['ust','Üst']]));
+   k.append(e);
+  }else{delete kupon[m.id];k.append(el('div',m.ev_gol!=null?'Maç bitti':'Kupona kapalı','ek'))}
   if(profil?.admin){
-   const bitir=s=>db.from('matches').update(basladi?s:{...s,baslar:new Date().toISOString()}).eq('id',m.id);
    const d=el('details',null,'yon'),sil=el('button','Maçı sil','sil');
-   sil.onclick=()=>{silId=m.id;$('silinecek').textContent=`${m.ev} - ${m.dep}: bu maçın tahminleri ve puanları da silinir. Geri alınamaz.`;$('silme').showModal()};
-   d.append(el('summary','Yönetici'),form(m,m,'Maçı sonuçlandır',bitir),sil);
-   k.append(d);
+   sil.onclick=()=>{silId=m.id;$('silinecek').textContent=`${m.ev} - ${m.dep}: bekleyen kuponlar iptal edilip tutarları iade edilir.`;$('silme').showModal()};
+   d.append(el('summary','Yönetici'),skorFormu(m,basladi),sil);k.append(d);
   }
   return k;
  }));
- sayfa=0;sayfala();
  if(!maclar.length)$('maclar').append(el('p','Henüz maç eklenmedi.'));
- $('toplu').hidden=!secim.length;goster();
- const {data:liste}=await db.rpc('siralama');
- $('tablo').replaceChildren(...(liste||[]).map((s,i)=>{const li=el('li');li.append(el('span',`${['🏆','🥇','🥈'][i]||(i+1)+'.'} ${s.ad}`),el('span',s.puan+' puan'));return li}));
+ sayfala();$('toplu').hidden=false;goster();
+ const {data:liste}=await db.rpc('bakiye_siralama');
+ $('tablo').replaceChildren(...(liste||[]).map((s,i)=>{const li=el('li');li.append(el('span',`${['🏆','🥇','🥈'][i]||(i+1)+'.'} ${s.ad}`),el('span',para(s.bakiye)));return li}));
  tebrikBak();
 }
 
@@ -397,50 +363,52 @@ async function girisYap(){
 }
 async function hizliKayit(){
  const ad=$('yeniAd').value.trim(),sifre=$('yeniSifre').value;
- if(ad.length<2||ad.includes('@'))return $('kayitHata').textContent=('Kullanıcı adı en az 2 karakter olmalı ve @ içermemeli.');
- if(!sifre)return $('kayitHata').textContent=('Bir şifre yaz.');
+ if(ad.length<2||ad.includes('@'))return $('kayitHata').textContent='Kullanıcı adı en az 2 karakter olmalı ve @ içermemeli.';
+ if(!sifre)return $('kayitHata').textContent='Bir şifre yaz.';
  const {data,error}=await db.auth.signUp({email:await adres(ad),password:sifre+EK});
- if(error)return $('kayitHata').textContent=(error.message.includes('already')?'Bu kullanıcı adı alınmış.':'Olmadı: '+error.message);
+ if(error)return $('kayitHata').textContent=error.message.includes('already')?'Bu kullanıcı adı alınmış.':'Olmadı: '+error.message;
  $('kayitPencere').close();$('yeniSifre').value='';
  const {error:h}=await db.from('profiles').insert({id:data.user.id,ad});
  await yukle();
  mesajGoster(h?'Bu ad alınmış, başka bir takma ad seç.':'Hoş geldin, '+ad+'!');
 }
 
-
-if(URL_ADRESI.startsWith('BURAYA'))mesaj('Site henüz veritabanına bağlanmadı.');
-else{
- db=supabase.createClient(URL_ADRESI,ANAHTAR);
- $('kaydet').onclick=onayAc;$('onayla').onclick=onayla;$('vazgec').onclick=()=>$('onay').close();
- $('onay').onclose=()=>clearInterval(sayac);
- $('tamam').onclick=()=>{try{localStorage.setItem(anahtar(),JSON.stringify([...gorulen(),...gorulecek]))}catch(e){}$('tebrik').close();if(!dolu().length)yukle()};
- $('tebrik').oncancel=e=>e.preventDefault();
- $('silVazgec').onclick=()=>$('silme').close();
- $('silOnayla').onclick=async()=>{const {error}=await db.from('matches').delete().eq('id',silId);$('silme').close();await yukle();mesajGoster(error?'Silinemedi: '+error.message:'Maç silindi.')};
- setInterval(()=>{if(!document.hidden)tebrikBak()},30000);
- ligleriYukle();
- $('kayitBtn').onclick=()=>{$('kayitHata').textContent='';$('kayitPencere').showModal()};
- $('kayitKapat').onclick=()=>$('kayitPencere').close();
- $('kuponBtn').onclick=()=>{
-  if(!ben){$('girisHata').textContent='Kuponlarını görmek için giriş yapmanız gerekmektedir.';return $('girisPencere').showModal()}
-  $('kuponOzet').textContent='Yükleniyor...';$('kuponPencere').showModal();kuponYukle();kuponSayac=setInterval(kuponYukle,60000)};
- $('kuponKapat').onclick=()=>$('kuponPencere').close();
- $('kuponPencere').onclose=()=>clearInterval(kuponSayac);
- $('onceki').onclick=()=>{sayfa--;sayfala()};$('sonraki').onclick=()=>{sayfa++;sayfala()};
- $('gir').onclick=girisYap;$('uye').onclick=hizliKayit;
- $('ustGiris').onclick=()=>{$('girisHata').textContent='';$('girisPencere').showModal()};
- $('girisKapat').onclick=()=>$('girisPencere').close();
- $('cikis').onclick=async()=>{await db.auth.signOut();mesaj('');yukle()};
- $('adkaydet').onclick=async()=>{const {error}=await db.from('profiles').insert({id:ben.id,ad:$('ad').value.trim()});if(error)return mesaj('Ad kaydedilemedi (2-20 karakter).');mesaj('');yukle()};
- $('ekle').onclick=async()=>{
-  const ev=$('ev').value.trim(),dep=$('dep').value.trim(),saat=$('saat').value;
-  if(!ev||!dep||!saat)return mesaj('Takımları ve saati doldur.');
-  const {error}=await db.from('matches').insert({ev,dep,lig:sekme,baslar:new Date(saat).toISOString()});
-  if(error)return mesaj('Eklenemedi: '+error.message);
-  $('ev').value=$('dep').value=$('saat').value='';yukle();
- };
- yukle();
-}
+db=supabase.createClient(URL_ADRESI,ANAHTAR);
+$('tutar').oninput=goster;
+$('gir').onclick=girisYap;$('uye').onclick=hizliKayit;
+$('ustGiris').onclick=()=>{$('girisHata').textContent='';$('girisPencere').showModal()};
+$('girisKapat').onclick=()=>$('girisPencere').close();
+$('kayitBtn').onclick=()=>{$('kayitHata').textContent='';$('kayitPencere').showModal()};
+$('kayitKapat').onclick=()=>$('kayitPencere').close();
+$('kuponBtn').onclick=()=>{
+ if(!ben){$('girisHata').textContent='Kuponlarını görmek için giriş yapmanız gerekmektedir.';return $('girisPencere').showModal()}
+ $('kuponOzet').textContent='Yükleniyor...';$('kuponListe').replaceChildren();$('kuponPencere').showModal();kuponlarim();
+};
+$('kuponKapat').onclick=()=>$('kuponPencere').close();
+$('cikis').onclick=async()=>{await db.auth.signOut();Object.keys(kupon).forEach(k=>delete kupon[k]);mesaj('');yukle()};
+$('adkaydet').onclick=async()=>{const {error}=await db.from('profiles').insert({id:ben.id,ad:$('ad').value.trim()});if(error)return mesaj('Ad kaydedilemedi (2-20 karakter).');mesaj('');yukle()};
+$('kaydet').onclick=onayAc;$('onayla').onclick=onayla;$('vazgec').onclick=()=>$('onay').close();$('onay').onclose=()=>clearInterval(sayac);
+$('tamam').onclick=()=>{try{localStorage.setItem(anahtar(),JSON.stringify([...gorulen(),...gorulecek]))}catch(e){}$('tebrik').close()};
+$('tebrik').oncancel=e=>e.preventDefault();
+$('silVazgec').onclick=()=>$('silme').close();
+$('silOnayla').onclick=async()=>{const {error}=await db.from('matches').delete().eq('id',silId);$('silme').close();delete kupon[silId];await yukle();mesajGoster(error?'Silinemedi: '+error.message:'Maç silindi.')};
+$('ekle').onclick=async()=>{
+ const ev=$('ev').value.trim(),dep=$('dep').value.trim(),saat=$('saat').value;
+ if(!ev||!dep||!saat)return mesaj('Takımları ve saati doldur.');
+ const {error}=await db.from('matches').insert({ev,dep,lig:sekme,baslar:new Date(saat).toISOString()});
+ if(error)return mesaj('Eklenemedi: '+error.message);
+ $('ev').value=$('dep').value=$('saat').value='';yukle();
+};
+$('bakiyeEkle').onclick=async()=>{
+ const ad=$('bAd').value.trim(),miktar=+$('bMiktar').value;
+ if(!ad||!miktar)return mesajGoster('Üye adını ve miktarı yaz.');
+ const {data,error}=await db.rpc('bakiye_ekle',{p_ad:ad,p_miktar:miktar});
+ if(error)return mesajGoster('Eklenemedi: '+error.message);
+ $('bMiktar').value='';await yukle();mesajGoster(`${ad} yeni bakiye: ${para(data)}`);
+};
+$('onceki').onclick=()=>{sayfa--;sayfala()};$('sonraki').onclick=()=>{sayfa++;sayfala()};
+setInterval(()=>{if(!document.hidden)tebrikBak()},30000);
+ligleriYukle();yukle();
 </script>
 </body>
 </html>
