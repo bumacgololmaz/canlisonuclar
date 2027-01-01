@@ -347,7 +347,7 @@ async function yukle(){
  const {data:{session}}=await db.auth.getSession();ben=session?.user||null;profil=null;
  if(ben)profil=(await db.from('profiles').select('ad,admin,bakiye,son_yatirma').eq('id',ben.id).maybeSingle()).data;
  $('ustGiris').hidden=$('kayitBtn').hidden=!!ben;$('cikis').hidden=!ben;
- $('kim').replaceChildren(...(profil?[el('span',profil.ad),el('strong',`💰 Bakiye: ${para(profil.bakiye)}`,'bakiye')]:[]));
+ $('kim').replaceChildren(...(profil?[el('span',profil.ad),el('strong',`💰 Bakiye: ${para(profil.bakiye)} $`,'bakiye')]:[]));
  $('adbol').hidden=!ben||!!profil;$('yonetim').hidden=!profil?.admin;
  const {data:maclar,error}=await db.from('matches').select('*').eq('lig',sekme).order('baslar',{ascending:false}).limit(100);
  if(error)return mesaj('Maçlar yüklenemedi: '+error.message);
@@ -379,7 +379,7 @@ async function yukle(){
  if(!maclar.length)$('maclar').append(el('p','Henüz maç eklenmedi.'));
  sayfala();$('toplu').hidden=false;goster();
  const {data:liste}=await db.rpc('bakiye_siralama');
- $('tablo').replaceChildren(...(liste||[]).map((s,i)=>{const li=el('li');li.append(el('span',`${['🏆','🥇','🥈'][i]||(i+1)+'.'} ${s.ad}`),el('span',para(s.bakiye)));return li}));
+ $('tablo').replaceChildren(...(liste||[]).map((s,i)=>{const li=el('li');li.append(el('span',`${['🏆','🥇','🥈'][i]||(i+1)+'.'} ${s.ad}`),el('span',para(s.bakiye)+' $'));return li}));
  tebrikBak();
 }
 
