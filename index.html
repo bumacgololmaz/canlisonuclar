@@ -153,11 +153,19 @@ th,td{border-color:#2d6a75!important}
 .fazla{width:auto;margin:0;align-self:flex-end;padding:.45rem .7rem;background:#2d6a75;color:#fff;border:0;font-weight:700;font-size:.85rem}
 .ekpanel{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;border-top:1px solid #2d6a75;padding-top:.5rem;margin-top:.3rem}
 .ekpanel[hidden]{display:none}
+#sagust{order:20;margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+#sagust #kayitBtn,#sagust #ustGiris{margin:0;order:0}
+#ustbar #paraBtn{background:#ffcf33;color:#000;font-weight:800}#ustbar #paraBtn:hover{background:#ffdd6b}
+#kim{display:flex;align-items:center;gap:.6rem}#kim:empty{display:none}
+.bakiye{background:#10262b;color:#ffcf33;border:2px solid #ffcf33;border-radius:2rem;padding:.3rem 1rem;font-size:1.25rem;font-weight:800;white-space:nowrap}
+.hesap{display:grid;gap:.5rem;font-weight:700}.hesap input{width:10rem}
+.sinir{text-align:center;font-weight:400;opacity:.8}.uyari{color:#ffcf33;font-weight:800}
+#bekleme{text-align:center;border-top:1px solid #2d6a75;margin-top:.75rem}#beklemeSure{font-size:1.4rem;font-weight:800;color:#ffcf33}
 </style>
 </head>
 <body>
 <main>
-<nav id="ustbar" aria-label="Üst menü"><button id="kayitBtn" hidden>Hızlı Kayıt</button><a class="sayfalink" href="puan.html">Puan Durumu</a><a class="sayfalink" href="gol-kralligi.html">Gol Krallığı</a><a class="sayfalink" href="sonuclar.html">Maç Sonuçları</a><a class="sayfalink" href="oyunlar.html">Oyunlar</a><button id="ustGiris" hidden>Giriş Yap</button><button id="kuponBtn">Kuponlarım</button><button id="cikis" hidden>Çıkış Yap</button><span id="kim"></span></nav>
+<nav id="ustbar" aria-label="Üst menü"><a class="sayfalink" href="puan.html">Puan Durumu</a><a class="sayfalink" href="gol-kralligi.html">Gol Krallığı</a><a class="sayfalink" href="sonuclar.html">Maç Sonuçları</a><a class="sayfalink" href="oyunlar.html">Oyunlar</a><button id="kuponBtn">Kuponlarım</button><button id="cikis" hidden>Çıkış Yap</button><div id="sagust"><button id="kayitBtn" hidden>Hızlı Kayıt</button><button id="ustGiris" hidden>Giriş Yap</button><span id="kim"></span><button id="paraBtn">Para Yatır</button></div></nav>
 
 <dialog id="kuponPencere"><h2>Kuponlarım</h2><p id="kuponOzet"></p><div id="kuponListe"></div><button id="kuponKapat">Kapat</button></dialog>
 <dialog id="kayitPencere"><h2>Hızlı Kayıt</h2>
@@ -165,6 +173,12 @@ th,td{border-color:#2d6a75!important}
 <input id="yeniSifre" type="password" maxlength="50" autocomplete="new-password" placeholder="Şifre" aria-label="Şifre">
 <small>Kayıt ol ve sıralamada yerini kap! Puan topladıkça ödüllere bir adım daha yaklaş!</small>
 <p id="kayitHata" role="alert"></p><button id="uye">Kaydı tamamla</button><button id="kayitKapat">Vazgeç</button></dialog>
+<dialog id="paraPencere"><h2>Para Yatır (Test)</h2>
+<p class="uyari">⚠️ Bu bir test sayfasıdır. Gerçek para göndermeyin.</p>
+<div class="hesap"><div>IBAN: TR00 0000 0000 0000 0000 0000 00</div><div>Ad Soyad: Test Örnek</div>
+<label>Tutar: <input id="yatirTutar" type="number" min="1" max="500" inputmode="decimal"></label>
+<div class="sinir">Minimum: 1 · Maksimum: 500</div></div>
+<p id="paraHata" role="alert"></p><button id="yatirdim">Para Yatırdım</button><button id="paraKapat">Vazgeç</button><div id="bekleme" hidden><p id="beklemeTarih"></p><p id="beklemeSure" role="timer"></p></div></dialog>
 <dialog id="girisPencere"><h2>Giriş yap</h2>
 <input id="eposta" autocomplete="username" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı">
 <input id="sifre" type="password" autocomplete="current-password" placeholder="Şifre" aria-label="Şifre">
@@ -324,9 +338,9 @@ function skorFormu(m,basladi){
 }
 async function yukle(){
  const {data:{session}}=await db.auth.getSession();ben=session?.user||null;profil=null;
- if(ben)profil=(await db.from('profiles').select('ad,admin,bakiye').eq('id',ben.id).maybeSingle()).data;
+ if(ben)profil=(await db.from('profiles').select('ad,admin,bakiye,son_yatirma').eq('id',ben.id).maybeSingle()).data;
  $('ustGiris').hidden=$('kayitBtn').hidden=!!ben;$('cikis').hidden=!ben;
- $('kim').textContent=profil?`${profil.ad} · Bakiye: ${para(profil.bakiye)}`:'';
+ $('kim').replaceChildren(...(profil?[el('span',profil.ad),el('strong',`💰 Bakiye: ${para(profil.bakiye)}`,'bakiye')]:[]));
  $('adbol').hidden=!ben||!!profil;$('yonetim').hidden=!profil?.admin;
  const {data:maclar,error}=await db.from('matches').select('*').eq('lig',sekme).order('baslar',{ascending:false}).limit(100);
  if(error)return mesaj('Maçlar yüklenemedi: '+error.message);
@@ -398,6 +412,34 @@ $('kuponBtn').onclick=()=>{
  if(!ben){$('girisHata').textContent='Kuponlarını görmek için giriş yapmanız gerekmektedir.';return $('girisPencere').showModal()}
  $('kuponOzet').textContent='Yükleniyor...';$('kuponListe').replaceChildren();$('kuponPencere').showModal();kuponlarim();
 };
+let geriSayim;
+function beklemeYaz(){
+ const son=profil?.son_yatirma,bitis=son?new Date(son).getTime()+864e5:0,kalan=bitis-Date.now(),kilit=kalan>0;
+ $('bekleme').hidden=!kilit;$('yatirdim').disabled=$('yatirTutar').disabled=kilit;
+ if(!kilit)return;
+ const sn=Math.ceil(kalan/1000),iki=x=>String(x).padStart(2,'0');
+ $('beklemeTarih').textContent=`${new Date(bitis).toLocaleString('tr-TR',{dateStyle:'medium',timeStyle:'short'})} - Not: Test bakiyesi ile buraya kadar :)`;
+ $('beklemeSure').textContent=`Kalan süre: ${iki(sn/3600|0)}:${iki(sn/60%60|0)}:${iki(sn%60)}`;
+}
+async function paraYatir(){
+ if($('yatirdim').disabled)return;
+ const t=+$('yatirTutar').value;
+ if(!(t>=1&&t<=500))return $('paraHata').textContent='Tutar 1 ile 500 arasında olmalı.';
+ $('yatirdim').disabled=true;
+ const {error}=await db.rpc('para_yatir',{p_tutar:t});
+ $('yatirdim').disabled=false;
+ if(error)return $('paraHata').textContent='Olmadı: '+error.message;
+ $('paraPencere').close();$('yatirTutar').value='';
+ await yukle();mesajGoster(`${para(t)} test bakiyesi eklendi.`);
+}
+$('paraBtn').onclick=()=>{
+ if(!ben){$('kayitHata').textContent='';return $('kayitPencere').showModal()}
+ $('paraHata').textContent='';beklemeYaz();clearInterval(geriSayim);geriSayim=setInterval(beklemeYaz,1000);$('paraPencere').showModal();
+};
+$('yatirdim').onclick=paraYatir;$('paraPencere').onclose=()=>clearInterval(geriSayim);$('paraKapat').onclick=()=>$('paraPencere').close();
+// Enter tusu ile kayit, giris ve yatirma
+for(const [pencere,islem] of [['kayitPencere',hizliKayit],['girisPencere',girisYap],['paraPencere',paraYatir]])
+ $(pencere).addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&!e.repeat){e.preventDefault();islem()}});
 $('kuponKapat').onclick=()=>$('kuponPencere').close();
 $('cikis').onclick=async()=>{await db.auth.signOut();Object.keys(kupon).forEach(k=>delete kupon[k]);mesaj('');yukle()};
 $('adkaydet').onclick=async()=>{const {error}=await db.from('profiles').insert({id:ben.id,ad:$('ad').value.trim()});if(error)return mesaj('Ad kaydedilemedi (2-20 karakter).');mesaj('');yukle()};
