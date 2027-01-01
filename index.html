@@ -150,6 +150,9 @@ th{background:#1d4a52}
 th,td{border-color:#2d6a75!important}
 .oyun{border-top:5px solid #2d6a75;border-radius:.25rem!important}
 .tus button{background:#1d4a52;border-top:4px solid #2d6a75}
+.fazla{width:auto;margin:0;align-self:flex-end;padding:.45rem .7rem;background:#2d6a75;color:#fff;border:0;font-weight:700;font-size:.85rem}
+.ekpanel{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;border-top:1px solid #2d6a75;padding-top:.5rem;margin-top:.3rem}
+.ekpanel[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -203,7 +206,12 @@ const mesaj=m=>$('mesaj').textContent=m||'';
 const mesajGoster=m=>{mesaj(m);$('mesaj').scrollIntoView({block:'center'})};
 const para=v=>(+v).toLocaleString('tr-TR',{maximumFractionDigits:2});
 const SEC={ms:{'1':'o1',X:'ox','2':'o2'},au:{alt:'oalt',ust:'oust'}};
-const ADI={ms:{'1':'Kim Kazanır: 1',X:'Kim Kazanır: X','2':'Kim Kazanır: 2'},au:{alt:'2,5 Alt',ust:'2,5 Üst'}};
+const ADI={ms:{'1':'Kim Kazanır: 1',X:'Kim Kazanır: X','2':'Kim Kazanır: 2'},au:{alt:'2,5 Alt',ust:'2,5 Üst'},
+ au15:{alt:'1,5 Alt',ust:'1,5 Üst'},au35:{alt:'3,5 Alt',ust:'3,5 Üst'},cs:{'1X':'Çifte Şans 1-X','12':'Çifte Şans 1-2',X2:'Çifte Şans X-2'},
+ kg:{var:'Karşılıklı Gol Var',yok:'Karşılıklı Gol Yok'},h01:{'1':'Handikap (0:1) 1',X:'Handikap (0:1) X','2':'Handikap (0:1) 2'},h10:{'1':'Handikap (1:0) 1',X:'Handikap (1:0) X','2':'Handikap (1:0) 2'}};
+const EK_GRUP=[['au15','Alt/Üst 1,5',[['alt','Alt'],['ust','Üst']]],['au35','Alt/Üst 3,5',[['alt','Alt'],['ust','Üst']]],['cs','Çifte Şans',[['1X','1-X'],['12','1-2'],['X2','X-2']]],['kg','Karşılıklı Gol',[['var','Var'],['yok','Yok']]],['h01','Handikap 0:1',[['1','1'],['X','X'],['2','2']]],['h10','Handikap 1:0',[['1','1'],['X','X'],['2','2']]]];
+const acik=new Set();
+const oranAl=(m,tip,v)=>+(SEC[tip]?m[SEC[tip][v]]:m.ek?.[tip+':'+v])||0;
 const kupon={};
 let db,ben=null,profil=null,sekme='Şampiyonlar Ligi',sayfa=0,silId,sayac,tsayac,gorulecek=[];
 
@@ -234,7 +242,7 @@ function goster(){
 function secenek(m,tip,baslik,liste){
  const g=el('div',null,'grup'),sira=el('div',null,'secenekler');
  for(const [v,yazi] of liste){
-  const oran=+m[SEC[tip][v]]||0,b=el('button',null,'secim');
+  const oran=oranAl(m,tip,v),b=el('button',null,'secim');
   b.append(el('small',yazi),el('b',oran?oran.toFixed(2):'-'));
   Object.assign(b.dataset,{mac:m.id,tip,v});b.disabled=!oran;
   b.onclick=()=>{const k=kupon[m.id];
@@ -333,6 +341,12 @@ async function yukle(){
    const e=el('div',null,'ekstra');
    e.append(secenek(m,'ms','Kim Kazanır?',[['1','1'],['X','X'],['2','2']]),secenek(m,'au','Alt/Üst 2,5',[['alt','Alt'],['ust','Üst']]));
    k.append(e);
+   if(m.ek){
+    const panel=el('div',null,'ekpanel'),ac=el('button',null,'fazla'),yaz=()=>{const a=acik.has(m.id);panel.hidden=!a;ac.textContent=a?'− Kapat':'+ Daha Fazla'};
+    panel.append(...EK_GRUP.map(([tip,baslik,liste])=>secenek(m,tip,baslik,liste)));
+    ac.onclick=()=>{acik.has(m.id)?acik.delete(m.id):acik.add(m.id);yaz();};
+    yaz();e.append(ac);k.append(panel);
+   }
   }else{delete kupon[m.id];k.append(el('div',m.ev_gol!=null?'Maç bitti':'Kupona kapalı','ek'))}
   if(profil?.admin){
    const d=el('details',null,'yon'),sil=el('button','Maçı sil','sil');
