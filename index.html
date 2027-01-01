@@ -161,6 +161,10 @@ th,td{border-color:#2d6a75!important}
 .hesap{display:grid;gap:.5rem;font-weight:700}.hesap input{width:10rem}
 .sinir{text-align:center;font-weight:400;opacity:.8}.uyari{color:#ffcf33;font-weight:800}
 #bekleme{text-align:center;border-top:1px solid #2d6a75;margin-top:.75rem}#beklemeSure{font-size:1.4rem;font-weight:800;color:#ffcf33}
+#altbilgi{background:#000;color:#aaa;text-align:center;padding:2rem 1rem 12rem;font-size:.85rem}
+.rozetler{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:1.5rem;color:#ffcf33;font-weight:800;pointer-events:none}
+.yas{border:2px solid #b8962e;border-radius:50%;width:2.6rem;height:2.6rem;display:grid;place-items:center}
+main{padding-bottom:2rem!important}
 </style>
 </head>
 <body>
@@ -206,10 +210,12 @@ th,td{border-color:#2d6a75!important}
 <div class="kart"><input id="ev" placeholder="Ev sahibi"><input id="dep" placeholder="Deplasman">
 <input id="saat" type="datetime-local" aria-label="Başlama saati"><button id="ekle">Maçı ekle</button></div>
 </section>
-<details id="nasil"><summary>Nasıl oynanır?</summary>
-<ol class="adim"><li>Kullanıcı adı ve şifreyle hızlı kayıt ol.</li><li>Yönetici hesabına sanal bakiye ekler. Gerçek para yatırılmaz ve çekilmez.</li><li>Maç başlamadan oranlardan seçim yap, kupon tutarını yaz.</li><li>Kuponundaki bütün seçimler tutarsa tutar × toplam oran bakiyene eklenir.</li></ol></details>
-<p style="text-align:center;margin-top:.4rem"><a href="gizlilik.html" style="color:inherit;font-size:.8rem">Gizlilik</a></p>
 </main>
+<footer id="altbilgi">
+<div class="rozetler"><span class="yas">18+</span><span>🧪 Test Sitesi</span><span>🚫 Gerçek Para Yok</span></div>
+<p>Bu sitedeki bakiye sanaldır, paraya çevrilemez. © BuMaçGolOlmaz 2026 - Tüm Hakları Saklıdır</p>
+</footer>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
 const URL_ADRESI='https://oevntoxvrvnzhpmxcxwi.supabase.co';
